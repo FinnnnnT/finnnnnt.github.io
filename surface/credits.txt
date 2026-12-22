@@ -31,3 +31,10 @@ Shanghai Bund by Greg Zaal for Poly Haven
 https://polyhaven.com/a/shanghai_bund
 Creative Commons CC0 1.0 Universal
 A reduced equirectangular WebP version provides the studio reflections.
+
+Daylight skyline
+
+Homecoming Center Rooftop by Dario Barresi for Poly Haven
+https://polyhaven.com/a/homecoming_center_rooftop
+Creative Commons CC0 1.0 Universal
+The daylight shader samples a section of the tonemapped panorama.
