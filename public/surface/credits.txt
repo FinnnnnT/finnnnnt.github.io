@@ -1,0 +1,33 @@
+CRT enclosure
+
+Plastic 004 from ambientCG
+https://ambientcg.com/view?id=Plastic004
+Source archive https://ambientcg.com/get?file=Plastic004_1K-PNG.zip
+Creative Commons CC0 1.0 Universal
+https://docs.ambientcg.com/license/
+
+bump.webp and roughness.webp use the original 1024 by 1024 displacement
+and roughness maps. Sharp converted each grayscale PNG to 8-bit data,
+then encoded it as lossless WebP. Read these as linear data.
+
+Desk
+
+Smoked Walnut Veneer by Jenelle van Heerden for Poly Haven
+https://polyhaven.com/a/smoked_walnut_veneer
+Source file list https://api.polyhaven.com/files/smoked_walnut_veneer
+Creative Commons CC0 1.0 Universal
+https://polyhaven.com/license
+
+wood.webp uses the 2048 by 2048 diffuse PNG converted to sRGB WebP at
+quality 87. wood-height.webp uses the matching displacement PNG converted
+to 8-bit grayscale and encoded as lossless WebP. Sharp preserved the
+original orientation, pixel dimensions and one-meter tile of both maps.
+
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Reflections
+
+Shanghai Bund by Greg Zaal for Poly Haven
+https://polyhaven.com/a/shanghai_bund
+Creative Commons CC0 1.0 Universal
+A reduced equirectangular WebP version provides the studio reflections.
