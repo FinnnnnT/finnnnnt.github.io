@@ -134,6 +134,47 @@ export const projects: Project[] = [
     ],
   },
   {
+    id: 'tinyescape',
+    title: 'Tiny Escape',
+    year: '2026',
+    category: 'First-person horror',
+    type: 'Games',
+    role: 'All game art & sound effects',
+    tools: ['Unreal Engine 5.8'],
+    intro:
+      'A moonlit path, a narrow beam of light and five days to make a first-person horror game at Duke GDDI.',
+    sections: [
+      {
+        heading: 'From whitebox to moonlight',
+        body: 'I took the game from the first whitebox to the final art in five days. I made every asset, including the skybox that puts a bright moon just above the tree line.',
+      },
+      {
+        heading: 'What the flashlight misses',
+        body: 'I also made the sound effects. In first person, the flashlight gives you a small patch of ground to look at. The sound has the rest of the forest to work with.',
+      },
+    ],
+    links: [{ label: 'Watch gameplay', href: 'https://www.youtube.com/watch?v=bOls1XBLLjY' }],
+  },
+  {
+    id: 'pleaseactnormal',
+    title: 'Please Act Normal',
+    year: 'In production',
+    category: 'Narrative horror',
+    type: 'Games',
+    role: 'Creative Director & Art Lead',
+    tools: [],
+    intro:
+      'I’m leading a nine-person team at Duke GDDI on an 18-month, first-person narrative horror game.',
+    sections: [
+      {
+        heading: 'Creative direction',
+        body: 'Please Act Normal is our graduate capstone at Duke. As creative director and art lead, I’m responsible for the direction of the game and its visual identity.',
+      },
+      { heading: 'Release plans', body: 'We’re in production and plan to release the game on Steam.' },
+    ],
+    links: [],
+  },
+  {
     id: 'nasa',
     title: 'NASA HERC Wheel',
     year: '2025',

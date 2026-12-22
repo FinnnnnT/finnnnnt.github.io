@@ -1,5 +1,9 @@
 /** Image descriptions in the same order as each gallery in media.ts. */
 export const captions: Record<string, string[]> = {
+  tinyescape: [
+    'A pale face fills the screen behind a pair of red handprints.',
+    'The escape screen above a forest path lit by a flashlight.',
+  ],
   liftwell: [
     'Looking up a dark elevator shaft toward the light on the Liftwell title screen.',
     'A note, family photographs and a dim apartment lead to a long corridor and an elevator.',

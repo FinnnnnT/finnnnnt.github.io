@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,10 +7,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  FileDown,
+  Box,
   LayoutGrid,
   List,
-  Mail,
   Maximize2,
   Pause,
   Play,
@@ -20,17 +19,84 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { projects, type Project } from './projects'
-import { media, personal } from './media'
+import { media, models, clips, poster } from './media'
 import { captions } from './captions'
 import './pages.css'
+import { proportions } from './ratios'
+
+const ProductViewer = lazy(() => import('./ProductViewer'))
+const edits: Record<string, [string, number[]]> = {
+  liftwell: ['Inside the elevator', [1, 2, 1, 2]],
+  zhulong: ['Anatomy of a boss', [2, 1, 2, 1]],
+  tidebound: ['From coast to table', [1, 2, 1, 2, 2, 1, 3]],
+  realityeater: ['Building a digital pet', [1, 2, 1, 2, 2, 2, 2]],
+  tinyescape: ['After dark', [2]],
+  nasa: ['From mold to wheel', [1, 2, 2, 1, 1, 2, 2, 1]],
+  monolith: ['Constructing the ruins', [1, 2, 2, 1, 2, 1]],
+  shmupformer: ['Prototypes and play', [1, 2, 3, 1, 2]],
+  float: ['In the woodshop', [2, 1, 2]],
+  birdhouse: ['Making the modules', [1, 2, 1, 2, 1]],
+  fate: ['Characters and scenes', [1, 2, 1, 2, 1]],
+  familyboard: ['From notes to screens', [1, 2, 2, 2, 1, 1]],
+  venom: ['Form and finish', [1, 2, 1, 3]],
+  gate: ['Selected spreads', [2, 1, 2, 1]],
+}
+
+function Plates({ p, show }: { p: Project; show: (i: number) => void }) {
+  const gallery = media[p.id].gallery
+  const [heading, layout] = edits[p.id] ?? ['Project images', gallery.map(() => 1)]
+  let start = 0
+  return (
+    <>
+      <div className="gallery-heading">
+        <h2>
+          {heading}
+          <span>.</span>
+        </h2>
+        <span className="mono">{number(gallery.length)} images</span>
+      </div>
+      <div className="gallery">
+        {layout.map((size, row) => {
+          const first = start
+          start += size
+          return (
+            <div key={row} className={'spread spread-' + size}>
+              {gallery.slice(first, start).map((src, k) => {
+                const i = k + first,
+                  ratio = proportions[p.id]?.[i] ?? 1.78
+                return (
+                  <figure key={src} style={{ flex: ratio }}>
+                    <button onClick={() => show(i)} aria-label={'Enlarge image ' + (i + 1)}>
+                      <img
+                        style={{ aspectRatio: ratio }}
+                        src={src}
+                        alt={captions[p.id][i]}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <Maximize2 size={17} />
+                    </button>
+                    <figcaption>
+                      <span className="mono">Fig. {number(i + 1)}</span>
+                      {captions[p.id][i]}
+                    </figcaption>
+                  </figure>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
 
 export const number = (n: number) => String(n).padStart(2, '0')
-const clips = ['liftwell', 'zhulong', 'tidebound', 'realityeater', 'monolith', 'shmupformer']
 const types = ['All', 'Games', 'Interactive', 'Objects', 'Art']
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export function Film({ p, play }: { p: Project; play: boolean }) {
   const clip = clips.includes(p.id)
-  const src = clip ? 'loops/' + p.id + '.webp' : media[p.id].cover
+  const src = poster(p.id)
   return (
     <div className="film" aria-hidden="true">
       <img src={src} alt="" loading="lazy" />
@@ -64,12 +130,20 @@ function Close({ back }: { back: string }) {
     </a>
   )
 }
-export function Archive({ state: s, back }: { state: State; back: string }) {
+export function Archive({
+  state: s,
+  back,
+  embedded = false,
+}: {
+  state: State
+  back: string
+  embedded?: boolean
+}) {
   const container = useRef<HTMLElement>(null),
     search = useRef<HTMLInputElement>(null)
   const [hover, setHover] = useState('')
   useLayoutEffect(() => {
-    container.current!.scrollTop = s.top.current
+    if (!embedded) container.current!.scrollTop = s.top.current
   }, [])
   useEffect(() => {
     const find = (e: KeyboardEvent) => {
@@ -82,21 +156,25 @@ export function Archive({ state: s, back }: { state: State; back: string }) {
     return () => window.removeEventListener('keydown', find)
   }, [])
   function reset() {
+    if (embedded) {
+      container.current!.scrollIntoView()
+      return
+    }
     container.current!.scrollTop = 0
     s.top.current = 0
   }
   return (
     <section
-      className="sheet archive"
+      className={embedded ? 'archive stream' : 'sheet archive'}
       ref={container}
-      onScroll={(e) => (s.top.current = e.currentTarget.scrollTop)}
+      onScroll={embedded ? undefined : (e) => (s.top.current = e.currentTarget.scrollTop)}
     >
       <div className="page-wrap">
         <div className="page-heading">
           <h1>
             All projects<sup>{number(s.results.length)}</sup>
           </h1>
-          <Close back={back} />
+          {!embedded && <Close back={back} />}
         </div>
         <div className="controls">
           <div className="filters">
@@ -168,10 +246,10 @@ export function Archive({ state: s, back }: { state: State; back: string }) {
                 onBlur={() => setHover('')}
               >
                 <span className="order mono">{number(n + 1)}</span>
-                <Film p={p} play={hover === p.id && !reduce()} />
+                <Film p={p} play={hover === p.id && !reduce() && matchMedia('(hover:hover)').matches} />
                 <h2>{p.title}</h2>
                 <span className="category mono">{p.category}</span>
-                <span className="year mono">{p.year}</span>
+                <span className="year mono">{p.year === 'In production' ? 'In dev' : p.year}</span>
                 <ArrowUpRight className="forward" size={22} />
               </a>
             )
@@ -282,11 +360,16 @@ export function CaseStudy({
   show: (i: number | null) => void
 }) {
   const [play, setPlay] = useState(!reduce())
-  const collection = back === 'work' && state.results.includes(p) ? state.results : projects
+  const [interactive, inspect] = useState(false)
+  const [watch, showVideo] = useState(false)
+  const model = models.includes(p.id),
+    jam = p.id === 'tinyescape'
+  const aspect = interactive ? 4 / 3 : clips.includes(p.id) || jam ? 16 / 9 : proportions[p.id].at(-1)
+  const collection =
+    (back === 'work' || back === 'studio') && state.results.includes(p) ? state.results : projects
   const here = collection.indexOf(p)
   const next = collection[(here + 1) % collection.length],
     prev = collection[(here - 1 + collection.length) % collection.length]
-  const gallery = media[p.id].gallery
   const detailLink = (project: Project) => '#project/' + project.id
   return (
     <article className="sheet case">
@@ -300,7 +383,9 @@ export function CaseStudy({
                 ? 'Arcade'
                 : back === 'about'
                   ? 'About'
-                  : 'All projects'}
+                  : back === 'studio'
+                    ? 'Studio'
+                    : 'All projects'}
           </a>
           {collection.length > 1 && (
             <>
@@ -316,20 +401,59 @@ export function CaseStudy({
             </>
           )}
         </div>
+        <header className="case-title">
+          <div className="overline mono">
+            {p.year} &nbsp; / &nbsp; {p.category}
+          </div>
+          <h1 data-project={p.id}>
+            {p.title}
+            <span>.</span>
+          </h1>
+        </header>
         <div className="case-intro">
           <div className="brief">
-            <div className="overline mono">
-              {p.year} &nbsp; / &nbsp; {p.category}
-            </div>
-            <h1>{p.title}</h1>
             <p>{p.intro}</p>
             <dl>
               <dt className="mono">Role</dt>
               <dd>{p.role}</dd>
-              <dt className="mono">Tools</dt>
-              <dd>{p.tools.join(' · ')}</dd>
+              {p.tools.length > 0 && (
+                <>
+                  <dt className="mono">Tools</dt>
+                  <dd>{p.tools.join(' · ')}</dd>
+                </>
+              )}
+              {jam && (
+                <>
+                  <dt className="mono">Jam</dt>
+                  <dd>Duke GDDI · 5 days</dd>
+                </>
+              )}
+              {p.id === 'pleaseactnormal' && (
+                <>
+                  <dt className="mono">Team</dt>
+                  <dd>9 people · Duke GDDI</dd>
+                  <dt className="mono">Timeline</dt>
+                  <dd>18 months</dd>
+                  <dt className="mono">Release</dt>
+                  <dd>Planned for Steam</dd>
+                </>
+              )}
             </dl>
             <div className="links">
+              {model && (
+                <button
+                  aria-pressed={interactive}
+                  className="button"
+                  onClick={() => inspect(!interactive)}
+                >
+                  {interactive ? 'Original image' : 'Rotate in 3D'} <Box size={18} />
+                </button>
+              )}
+              {p.id === 'pleaseactnormal' && (
+                <a className="button" href="#contact">
+                  Contact Finn <ArrowUpRight size={17} />
+                </a>
+              )}
               {p.links.map((l) => (
                 <a className="button" key={l.href} href={l.href} target="_blank" rel="noreferrer">
                   {l.label} <ArrowUpRight size={17} />
@@ -337,8 +461,31 @@ export function CaseStudy({
               ))}
             </div>
           </div>
-          <div className="case-cover">
-            <Film p={p} play={play} />
+          <div className="case-cover" style={{ aspectRatio: aspect }}>
+            {interactive ? (
+              <Suspense fallback={<Film p={p} play={false} />}>
+                <ProductViewer id={p.id} close={() => inspect(false)} />
+              </Suspense>
+            ) : watch ? (
+              <iframe
+                title="Tiny Escape gameplay"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                src="https://www.youtube-nocookie.com/embed/bOls1XBLLjY?autoplay=1&rel=0"
+              />
+            ) : (
+              <Film p={p} play={play} />
+            )}
+            {jam && !watch && (
+              <button
+                className="jam-play"
+                onClick={() => showVideo(true)}
+                aria-label="Play Tiny Escape gameplay"
+              >
+                <Play fill="currentColor" size={24} />
+              </button>
+            )}
             {clips.includes(p.id) && (
               <button
                 className="circle"
@@ -359,18 +506,7 @@ export function CaseStudy({
             </section>
           ))}
         </div>
-        <div className="gallery-heading">
-          <h2>Project gallery</h2>
-          <span className="mono">{number(gallery.length)} images</span>
-        </div>
-        <div className="gallery">
-          {gallery.map((src, i) => (
-            <button key={src} onClick={() => show(i)} aria-label={'Enlarge image ' + (i + 1)}>
-              <img src={src} alt={captions[p.id][i]} loading="lazy" />
-              <Maximize2 size={17} />
-            </button>
-          ))}
-        </div>
+        {media[p.id].gallery.length > 0 && <Plates p={p} show={show} />}
         {collection.length > 1 && (
           <a className="next" href={detailLink(next)}>
             <span className="mono">Next project</span>
@@ -425,77 +561,6 @@ export function Contact({ back }: { back: string }) {
               <ArrowUpRight size={18} />
             </a>
           ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-export function Profile({ back }: { back: string }) {
-  const images = [
-    ['Finn Tang', personal.portrait],
-    ['Climbing', personal.climbing],
-    ['Boxing', personal.boxing],
-  ]
-  const [pic, setPic] = useState(0)
-  return (
-    <section className="sheet profile">
-      <div className="page-wrap">
-        <div className="page-heading">
-          <span className="overline mono">About / Designer profile</span>
-          <Close back={back} />
-        </div>
-        <div className="bio">
-          <div className="photo">
-            <img key={pic} src={images[pic][1]} alt={images[pic][0]} />
-            <div className="photo-nav mono">
-              <button aria-label="Previous photograph" onClick={() => setPic((pic + 2) % 3)}>
-                <ArrowLeft />
-              </button>
-              <span>
-                {number(pic + 1)} / {images[pic][0]}
-              </span>
-              <button aria-label="Next photograph" onClick={() => setPic((pic + 1) % 3)}>
-                <ArrowRight />
-              </button>
-            </div>
-          </div>
-          <div className="bio-copy">
-            <h1>Hi, I’m Finn.</h1>
-            <p className="lead">
-              I design games and objects. Sometimes the controller is a camera. Sometimes it’s a table
-              full of people.
-            </p>
-            <p>
-              I’m Zining “Finn” Tang, an industrial design student at Rhode Island School of Design. My
-              work moves between Unreal Engine, the woodshop, and the playtest table.
-            </p>
-            <p>
-              In <a href="#project/realityeater">REALITYEATER</a>, you feed a digital pet by holding
-              things up to your webcam. In <a href="#project/tidebound">Tide Bound</a>, you negotiate the
-              future of a coastline with your friends. I like finding the smallest action that makes a
-              world feel real.
-            </p>
-            <p>
-              Away from the desk, I climb, box, and draw manga. I’m drawn to the strange machinery in{' '}
-              <i>Dorohedoro</i> and the uncomfortable choices in <i>Detroit: Become Human</i>.
-            </p>
-            <div className="links">
-              <a className="button" href="resume.pdf" target="_blank" rel="noreferrer">
-                Résumé <FileDown size={16} />
-              </a>
-              <a className="button" href="#contact">
-                Contact <Mail size={16} />
-              </a>
-            </div>
-            <a
-              className="textlink mono"
-              href="https://finntang2004.itch.io/midnight-deck"
-              rel="noreferrer"
-              target="_blank"
-            >
-              Midnight Deck &nbsp; / &nbsp; Playdate <ArrowUpRight size={15} />
-            </a>
-          </div>
         </div>
       </div>
     </section>

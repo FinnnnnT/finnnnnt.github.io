@@ -8,6 +8,8 @@ function project(slug: string, count: number) {
 }
 
 export const media: Record<string, { cover: string; gallery: string[] }> = {
+  pleaseactnormal: { cover: 'work/pleaseactnormal/title.svg', gallery: [] },
+  tinyescape: project('tinyescape', 2),
   liftwell: project('liftwell', 6),
   zhulong: project('zhulong', 6),
   tidebound: project('tidebound', 12),
@@ -28,3 +30,8 @@ export const personal = {
   climbing: 'work/about/climbing.webp',
   boxing: 'work/about/boxing.webp',
 }
+
+export const clips = ['liftwell', 'zhulong', 'tidebound', 'realityeater', 'monolith', 'shmupformer']
+export const poster = (id: string) => (clips.includes(id) ? 'loops/' + id + '.webp' : media[id].cover)
+
+export const models = ['nasa', 'float', 'birdhouse', 'venom']

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="Please Act Normal. A Duke GDDI capstone in production.">
+  <defs>
+    <radialGradient id="red" fx="48%" fy="56%">
+      <stop stop-color="#8f241b" offset="0"/><stop offset=".5" stop-color="#380c0b"/><stop offset="1" stop-color="#080504"/>
+    </radialGradient>
+    <linearGradient id="bevel" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#c3422d"/><stop offset=".8" stop-color="#ff9d7a"/><stop offset="1" stop-color="#d6442b"/>
+    </linearGradient>
+    <pattern id="lines" width="3" height="5" patternUnits="userSpaceOnUse"><path d="M0 4h3" stroke="#130909" stroke-opacity=".38"/></pattern>
+    <filter id="dust"><feTurbulence type="fractalNoise" baseFrequency=".56" numOctaves="3" stitchTiles="stitch"/></filter>
+    <clipPath id="eye"><path d="M568 264 Q795 91 1032 264 Q800 423 568 264Z"/></clipPath>
+    <g id="tick"><path d="M800 138v31m-5 1v14m-5-45v35m-4-17v37" stroke="#200909" stroke-width="2.5" opacity=".78"/></g>
+    <g id="ring"><use href="#tick"/><use href="#tick" transform="rotate(10 800 260)"/><use href="#tick" transform="rotate(20 800 260)"/><use href="#tick" transform="rotate(30 800 260)"/><use href="#tick" transform="rotate(40 800 260)"/><use href="#tick" transform="rotate(50 800 260)"/></g>
+  </defs>
+  <path fill="#090605" d="M0 0h1600v900H0z"/>
+  <ellipse cx="800" cy="418" rx="946" ry="595" fill="url(#red)"/>
+  <g clip-path="url(#eye)">
+    <path fill="url(#bevel)" d="M560 96h480v330H560z"/>
+    <circle cx="800" cy="259" r="108" fill="#94241d" stroke="#1e0707" stroke-width="6"/>
+    <use href="#ring"/><use href="#ring" transform="rotate(60 800 260)"/><use href="#ring" transform="rotate(120 800 260)"/><use href="#ring" transform="rotate(180 800 260)"/><use href="#ring" transform="rotate(240 800 260)"/><use href="#ring" transform="rotate(300 800 260)"/>
+    <circle cx="800" cy="259" r="69" fill="#110707"/>
+    <path fill="#ffdbc0" d="M735 206l36-11v27l-36 11zm42-13 10-3v26l-10 3z"/>
+  </g>
+  <path fill="none" stroke="#c33d2c" stroke-width="2.5" d="M531 261 Q790 44 1069 261 M596 296 Q807 448 1005 296"/>
+  <g fill="#f8dfcb" text-anchor="middle" font-family="Georgia,Times New Roman,serif">
+    <text x="800" y="526" font-size="129" letter-spacing="-5">PLEASE ACT</text>
+    <text x="793" y="671" font-size="180" font-style="italic" letter-spacing="-8">NORMAL</text>
+  </g>
+  <path fill="url(#lines)" d="M0 0h1600v900H0z"/>
+  <path filter="url(#dust)" opacity=".115" d="M0 0h1600v900H0z"/>
+  <g fill="#dc8f79" text-anchor="middle" font-family="Courier New,monospace" font-size="24" letter-spacing="7">
+    <text x="800" y="87">DUKE GDDI  /  CAPSTONE</text><text x="800" y="805">IN PRODUCTION</text>
+  </g>
+</svg>

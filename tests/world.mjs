@@ -33,7 +33,8 @@ try {
   await p.keyboard.press('Escape')
   await p.setViewportSize({ width: 390, height: 844 })
   await shot('real-mobile')
-  await p.mouse.click(195, 366)
+  await p.mouse.click(195, 224)
+  await p.waitForSelector('.reel-copy')
   await shot('real-mobile-reel')
 } finally {
   await browser.close()

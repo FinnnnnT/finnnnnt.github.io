@@ -12,10 +12,10 @@ try {
   await p.waitForSelector('.world[data-ready=true]')
   await p.evaluate(() => document.fonts.ready)
   await p.waitForTimeout(900)
-  await p.mouse.move(260, 664)
+  await p.mouse.move(260, 636)
   await p.waitForTimeout(1100)
   await p.screenshot({ path: '.cache/cartridge.jpg' })
-  await p.mouse.click(260, 664)
+  await p.mouse.click(260, 636)
   await p.waitForSelector('.reel h1:has-text("Tide Bound")')
   for (const [width, height] of [
     [1440, 900],
@@ -30,7 +30,7 @@ try {
   ]) {
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(920)
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 15; i++) {
       const issue = await p.evaluate(() => {
         const title = document.querySelector('.reel-copy h1'),
           copy = document.querySelector('.reel-copy'),

@@ -16,14 +16,22 @@ export function interior(scene: T.Scene, load: (path: string, srgb?: boolean) =>
   const desk = block(scene, wood, 2600, 48, 1360, 5, 0, -24, -80)
   desk.castShadow = false
   const night = load('window.webp', true)
+  const skyline = load('surface/skyline.webp', true)
   const env = load('bund.webp', true)
   env.mapping = T.EquirectangularReflectionMapping
   scene.environment = env
   scene.environmentIntensity = 0.13
   const win = new T.ShaderMaterial({
-    uniforms: { photo: { value: night }, time: { value: 0 } },
+    uniforms: {
+      photo: { value: night },
+      time: { value: 0 },
+      skyline: { value: skyline },
+      day: { value: 0 },
+      dusk: { value: 0 },
+      dawn: { value: 0 },
+    },
     vertexShader: `varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 st;uniform sampler2D photo;uniform float time;
+    fragmentShader: `varying vec2 st;uniform sampler2D photo,skyline;uniform float time,day,dusk,dawn;
    float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
    vec3 city(vec2 p){
     vec2 uv=vec2(.52,.747)+(p-.5)*vec2(1.14,1.52);
@@ -40,7 +48,22 @@ export function interior(scene: T.Scene, load: (path: string, srgb?: boolean) =>
     vec2 p=fract(grid)-vec2(.22+.54*r,.3+.4*fract(r*761.13));
     float b=1.-smoothstep(.012,.034+.115*r,length(p*vec2(1.7,1.)));
     vec2 d=st+(hash(floor(st*vec2(600.,240.)))-.5)*.001;
-    vec3 c=city(d+b*p*.11);
+    vec2 pane=d+b*p*.11;
+    vec3 c=city(pane);
+    if (day+dusk>.001){
+      vec2 uv=vec2(.704,.552)+(pane-vec2(.50,.437))*vec2(.39,.30);
+      // A soft, defocused skyline behind rain on the near pane of glass.
+      vec2 a=vec2(.0016,.0032);
+      vec3 air=.25*(textureLod(skyline,uv+a,2.32).rgb+textureLod(skyline,uv-a,2.32).rgb
+                    +textureLod(skyline,uv+vec2(a.x,-a.y),2.32).rgb+textureLod(skyline,uv+vec2(-a.x,a.y),2.32).rgb);
+      float haze=smoothstep(.04,.37,dot(air,vec3(.22,.72,.06)));
+      vec3 overcast=mix(air,vec3(dot(air,vec3(.24,.64,.12))),.36)*vec3(.50,.64,.75)+vec3(.011,.019,.028);
+      vec3 sunset=air*vec3(.59,.18,.06)+vec3(.01,.005,.006)+haze*mix(vec3(.45,.165,.048),vec3(.005,.02,.095),smoothstep(.384,.54,pane.y));
+      vec3 sunrise=air*vec3(.37,.245,.27)+vec3(.008,.012,.022)+haze*mix(vec3(.39,.15,.082),vec3(.07,.05,.114),smoothstep(.34,.54,pane.y));
+      c=c*max(0.,1.-day*.96-dusk*.92)+overcast*day+mix(sunset,sunrise,dawn)*dusk;
+      c*=1.-.23*b;
+      c+=vec3(.05,.065,.085)*b*r*max(0.,p.y*9.)*(day+dusk);
+    }
     c+=b*(.014+r*.025)*vec3(.3,.7,1.)*step(.70,r);
     c*=smoothstep(.22,.3,st.y)*(1.-smoothstep(.61,.88,st.y));
     gl_FragColor=vec4(c+vec3(.001,.002,.003),1.);
@@ -111,15 +134,15 @@ export function cartridges(scene: T.Scene) {
   rack.position.set(-455, 0, -51)
   block(rack, standard(0x483c2f, 0.88), 208, 72, 181, 6, 0, 36, 0)
   const cassettes = []
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const tape = new T.Group()
-    tape.position.set(-455, 184 - 31 * i, -41)
+    tape.position.set(-455, 215 - 31 * i, -41)
     scene.add(tape)
     block(tape, ink, 170, 27, 150, 4.5, 0, 0, 0)
     block(tape, edge, 160, 1.3, 149, 0, 0, 7, 1)
     block(tape, edge, 126, 23, 1, 0, 0, -1, 75)
     const map = paint(512, 84, (c) => {
-      c.fillStyle = ['#e7d4af', '#f39d44', '#d3c3aa', '#dac9a1'][i]
+      c.fillStyle = ['#e7d4af', '#f39d44', '#d3c3aa', '#dac9a1', '#dd7c62'][i]
       c.fillRect(0, 0, 512, 84)
       c.fillStyle = '#26221d'
       c.font = 'bold 58px Arial'
@@ -159,7 +182,7 @@ export function lights(scene: T.Scene) {
   lamp.shadow.normalBias = 1.8
   lamp.shadow.radius = 4
   scene.add(lamp, lamp.target, key, front, rim, sky)
-  return { lamp, key, front }
+  return { lamp, key, front, rim, sky }
 }
 
 // Folded leaf blades with separate center veins. One indexed batch for the whole plant.

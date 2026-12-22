@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useLayoutEffect, useEffect, lazy, Suspense } from 'react'
 import {
   ArrowUpRight,
   ArrowRight,
@@ -14,12 +14,14 @@ import {
 } from 'lucide-react'
 import { projects } from './projects'
 import { audio, beep } from './sound'
-import { Archive, CaseStudy, Profile, Contact, Film, number, usePopState } from './Pages'
+import { Profile } from './Profile'
+import { Archive, CaseStudy, Contact, Film, number, usePopState } from './Pages'
 import './style.css'
 
 const World = lazy(() => import('./World'))
 const Cabinet = lazy(() => import('./Arcade').then((mod) => ({ default: mod.Arcade })))
 const total = projects.length
+const compact = matchMedia('(max-width:960px) and (orientation:portrait)')
 const to = (view: string) => {
   location.hash = view
 }
@@ -27,7 +29,13 @@ const route = () => location.hash.slice(1) || 'studio'
 function Header({ view }: { view: string }) {
   const active = view === 'project' || view === 'featured' ? 'work' : view === 'arcade' ? 'studio' : view
   return (
-    <header className="topbar">
+    <header
+      className="topbar"
+      onClick={(e) => {
+        if ((e.target as Element).closest('[href="#studio"]'))
+          document.getElementById('stage')?.scrollTo(0, 0)
+      }}
+    >
       <a className="brand" aria-label="Finn Tang — studio" href="#studio">
         <svg viewBox="0 0 56 34" fill="currentColor" aria-hidden="true">
           <path d="M9 1h22l-2 7H16l-1.4 5H27l-2 7H12.6L9 33H0zm25 0h22l-2 7h-7l-7 25h-9l7-25h-6z" />
@@ -73,16 +81,28 @@ function Utilities({ home }: { home: boolean }) {
         <>
           <span className="time">
             <span className="status-dot" />
-            Providence, RI{' '}
-            <time>{time.toLocaleTimeString('en-GB', { timeZone: 'America/New_York' })}</time>
+            Local time <time>{time.toLocaleTimeString('en-GB')}</time>
           </span>
           <a className="compact-game" href="#arcade">
             <Gamepad2 size={19} /> Play game
           </a>
-          <a className="explore" href="#featured">
+          <a
+            className="explore"
+            href="#featured"
+            onClick={(e) => {
+              if (compact.matches) {
+                e.preventDefault()
+                document.querySelector('.stream')?.scrollIntoView({
+                  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'instant'
+                    : 'smooth',
+                })
+              }
+            }}
+          >
             <Mouse size={16} />
             <span className="scroll-prompt">Drag to rotate &nbsp; · &nbsp; Scroll to explore</span>
-            <span className="tap-prompt">Explore</span>
+            <span className="tap-prompt">Projects</span>
             <ChevronDown size={14} />
           </a>
         </>
@@ -129,7 +149,13 @@ function Studio({
   useEffect(() => {
     let delta = 0
     function wheel(e: WheelEvent) {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || (!home && !reel)) return
+      if (
+        (compact.matches && home) ||
+        e.ctrlKey ||
+        Math.abs(e.deltaX) > Math.abs(e.deltaY) ||
+        (!home && !reel)
+      )
+        return
       const now = performance.now()
       if (now - lastWheel < 650) {
         if (Math.abs(e.deltaY) > 6) lastWheel = Math.max(now - 430, lastWheel)
@@ -250,7 +276,7 @@ function Game() {
         </Suspense>
       </div>
       <div className="game-head">
-        <span className="mono">Tap or press Space</span>
+        <span className="mono">Tap / Space to jump</span>
         <a href="#project/liftwell" className="textlink mono">
           About Liftwell <ArrowUpRight size={14} />
         </a>
@@ -273,6 +299,18 @@ function App() {
       : 'studio'
   const room = ['studio', 'featured', 'arcade'].includes(view)
   const archive = usePopState()
+  const feed = usePopState()
+  const [phone, setPhone] = useState(compact.matches)
+  const scrolling = phone && view === 'studio'
+  useEffect(() => {
+    const change = () => setPhone(compact.matches)
+    compact.addEventListener('change', change)
+    return () => compact.removeEventListener('change', change)
+  }, [])
+  useLayoutEffect(() => {
+    const stage = document.getElementById('stage')!
+    stage.scrollTop = scrolling ? feed.top.current : 0
+  }, [scrolling])
   function select(i: number) {
     beep(320)
     setSelection(i)
@@ -292,6 +330,8 @@ function App() {
             }[view] ?? '') + ' — ') + 'Finn Tang'
     const change = () => {
       const dest = route()
+      if (scrolling) feed.top.current = document.getElementById('stage')!.scrollTop
+      if (dest === 'studio' && view !== 'project') feed.top.current = 0
       if (dest.startsWith('project/') && view !== 'project') setReturn(view)
       if (
         (dest === 'about' || dest === 'contact' || dest === 'work') &&
@@ -317,21 +357,25 @@ function App() {
       window.removeEventListener('hashchange', change)
       window.removeEventListener('keydown', key)
     }
-  }, [path, view, returnTo, back, lightbox])
+  }, [path, view, returnTo, back, lightbox, scrolling])
   return (
     <div className={'app mode-' + view}>
       <Header view={view} />
-      <main id="stage" tabIndex={-1}>
-        {room && <Studio view={view} selection={selection} select={select} />}
-        {view === 'featured' && <Showcase selection={selection} select={select} />}
-        {view === 'arcade' && <Game />}
+      <main id="stage" className={scrolling ? 'scroll-stage' : ''} tabIndex={-1}>
+        <div className="studio-stage" hidden={!room}>
+          {room && <Studio view={view} selection={selection} select={select} />}
+          {view === 'featured' && <Showcase selection={selection} select={select} />}
+          {view === 'arcade' && <Game />}
+          <Utilities home={view === 'studio'} />
+        </div>
+        {scrolling && <Archive state={feed} back="studio" embedded />}
         {view === 'work' && <Archive state={archive} back={back} />}
         {view === 'project' && project && (
           <CaseStudy
             key={project.id}
             p={project}
             back={returnTo}
-            state={archive}
+            state={returnTo === 'studio' ? feed : archive}
             lightbox={lightbox}
             show={setLightbox}
           />
@@ -339,9 +383,6 @@ function App() {
         {view === 'about' && <Profile back={back} />}
         {view === 'contact' && <Contact back={back} />}
       </main>
-      <div hidden={!room}>
-        <Utilities home={view === 'studio'} />
-      </div>
     </div>
   )
 }

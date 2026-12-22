@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { projects } from './projects'
-import { media, personal } from './media'
+import { clips, poster, personal } from './media'
 
 export function paint(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas')
@@ -139,12 +139,12 @@ function tube() {
   }
   g.computeVertexNormals()
   const idle = title()
-  idle.minFilter = T.LinearFilter
-  idle.generateMipmaps = false
+  idle.minFilter = T.LinearMipmapLinearFilter
   const mat = new T.ShaderMaterial({
     uniforms: {
       signal: { value: idle as T.Texture },
       ratio: { value: 4 / 3 },
+      framing: { value: new T.Vector3(1, 0.5, 0.5) },
       time: { value: 0 },
       change: { value: 1 },
       power: { value: 1 },
@@ -162,6 +162,7 @@ function tube() {
     fragmentShader: `
     varying vec2 st; varying vec3 N; varying vec3 eye;
     uniform sampler2D signal;
+    uniform vec3 framing;
     uniform float ratio,time,change,power,hover,lamp;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
     void main(){
@@ -170,12 +171,16 @@ function tube() {
       float fade=max(0.,1.-change*3.6);
       uv.x+=fade*.079*(hash(vec2(floor(st.y*20.),floor(time*14.)))-.5);
       uv.y/=max(.025,smoothstep(.0,.32,power));
-      uv*=max(vec2(1.),vec2(1.33333/ratio,ratio/1.33333));
-      vec3 rgb=texture2D(signal,uv+.5).rgb;
+      // Fill the curved tube without distorting the original picture. Alpha matters
+      // for transparent device mockups, whose hidden RGB channels contain matte noise.
+      vec2 crop=min(vec2(1.),vec2(1.34458/ratio,ratio/1.34458));
+      vec2 source=uv*crop/framing.x + framing.yz;
+      vec4 pixel=texture2D(signal,source);
       float noise=hash(gl_FragCoord.xy+vec2(floor(time*22.),0.));
-      float bars=step(max(abs(uv.x),abs(uv.y)),.5);
-      rgb=mix(vec3(.002,.003,.004),rgb,bars);
-      rgb*=.96+.04*sin(st.y*1040.);
+      vec3 backing=mix(vec3(.013,.017,.021),vec3(.081,.071,.064),1.-smoothstep(.03,.72,length(q)));
+      vec3 rgb=mix(backing,pixel.rgb,pixel.a);
+      rgb*=1.-smoothstep(.48,.50,abs(uv.y)*step(power,.32));
+      rgb*=.985+.015*sin(st.y*1040.);
       rgb*=1.-.65*dot(q,q);
       rgb+=vec3(.0015,.002,.002)*noise;
       rgb+=fade*noise*.12;
@@ -207,31 +212,45 @@ function tube() {
     texture?.dispose()
     texture = null
   }
-  function tune(index: number, reduced: boolean) {
+  function tune(index: number, reduced: boolean, model?: T.Texture) {
+    if (model) {
+      if (channel !== index || u.signal.value !== model) {
+        version++
+        release()
+        channel = index
+        u.ratio.value = 4 / 3
+        u.signal.value = model
+        u.framing.value.set(1, 0.5, 0.5)
+        u.change.value = reduced ? 1 : 0
+      }
+      return
+    }
     if (index === channel) return
     channel = index
     release()
     const ticket = ++version
+    u.framing.value.set(1, 0.5, 0.5)
     u.signal.value = idle
     u.ratio.value = 4 / 3
     u.change.value = reduced ? 1 : 0
     if (index < 0) return
     const project = projects[index]
-    const clip = [
-      'liftwell',
-      'zhulong',
-      'tidebound',
-      'realityeater',
-      'monolith',
-      'shmupformer',
-    ].includes(project.id)
-    const jpg = clip ? 'loops/' + project.id + '.webp' : media[project.id].cover
+    const clip = clips.includes(project.id)
+    const jpg = poster(project.id)
+    function frame() {
+      const f = u.framing.value
+      if (project.id === 'familyboard') f.set(1.11, 0.5, 0.5)
+      if (project.id === 'realityeater') f.set(1, 0.565, 0.5)
+      if (project.id === 'tinyescape') f.set(1, 0.5, 0.5)
+    }
     new T.TextureLoader().load(jpg, (t) => {
       if (ticket !== version || (video && video.readyState >= 2)) {
         t.dispose()
         return
       }
       t.colorSpace = T.SRGBColorSpace
+      t.anisotropy = 4
+      frame()
       texture = t
       u.signal.value = t
       u.ratio.value = t.image.width / t.image.height
@@ -250,6 +269,7 @@ function tube() {
         texture?.dispose()
         texture = new T.VideoTexture(v)
         texture.colorSpace = T.SRGBColorSpace
+        frame()
         u.signal.value = texture
         u.ratio.value = v.videoWidth / v.videoHeight
       },

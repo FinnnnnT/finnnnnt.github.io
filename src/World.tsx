@@ -7,6 +7,8 @@ import { createRightDesk } from './RightDesk'
 import { createLeftDesk } from './LeftDesk'
 import { block, createMonitor, standard } from './Monitor'
 import { cartridges, lights, ambientShadow, interior } from './Desk'
+import { models } from './media'
+import type { turntable } from './Turntable'
 import { projects } from './projects'
 import { beep } from './sound'
 
@@ -25,7 +27,7 @@ const hints: Record<string, string> = {
   base: 'All projects',
   monitor: 'Drag to rotate',
 }
-projects.slice(0, 4).forEach((p, i) => (hints['tape' + i] = p.title))
+projects.slice(0, 5).forEach((p, i) => (hints['tape' + i] = p.title))
 
 function start(container: HTMLDivElement, props: { current: Props }) {
   const canvas = container.querySelector('canvas')!
@@ -183,7 +185,16 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   function view() {
     const z = anim.zoom,
       portrait = narrow()
-    const height = Math.max(916, ((w / h < 1.05 ? 720 : 1410) * h) / w)
+    const height = Math.max(
+      916,
+      ((portrait && w <= 960 && matchMedia('(orientation:portrait)').matches
+        ? 1150
+        : w / h < 1.05
+          ? 720
+          : 1410) *
+        h) /
+        w,
+    )
     const targetH = portrait
       ? Math.max((550 * h) / (w * 0.8), 1180)
       : Math.max((550 * h) / (w * 0.48), 700)
@@ -208,7 +219,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     cam.updateMatrixWorld()
   }
   const pinCoords: Record<string, number[]> = {
-    tape0: [-455, 212, 14],
+    tape0: [-455, 243, 14],
     pad: [-435, 55, 244],
     camera: [479, 219, -30],
     book: [562, 59, 157],
@@ -302,6 +313,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     if (name.startsWith('tape')) {
       const i = Number(name[4]),
         item = cassettes[i]
+      if (!screenOn) power()
       if (still) {
         select(i)
         navigate('featured')
@@ -319,12 +331,24 @@ function start(container: HTMLDivElement, props: { current: Props }) {
         tweens.delete(tl)
         navigate('featured')
       })
-      tl.to(item.position, { z: 172, duration: 0.24, ease: 'power2.inOut', overwrite: true })
-        .to(item.position, { x: 205, y: 116, z: 146, duration: 0.43, ease: 'power2.inOut' })
-        .to(item.rotation, { x: 0.35, y: -0.18, duration: 0.19, yoyo: true, repeat: 1 }, '<')
-        .to(item.scale, { x: 0.85, y: 0.33, duration: 0.29 }, '<.08')
-        .to(item.position, { y: 63, duration: 0.15 }, '-.03')
-        .to(item.position, { z: -71, duration: 0.26, ease: 'power2.in', onStart: () => beep(290) })
+      // The drive aperture is x=129..282, y=5.5..17 in the base unit's local coordinates.
+      const mouth = base.localToWorld(new T.Vector3(205.5, 11.25, -2))
+      tl.to(item.position, { z: 186, duration: 0.22, ease: 'power2.inOut', overwrite: true })
+        .to(item.position, {
+          x: mouth.x,
+          y: mouth.y,
+          z: mouth.z + 95,
+          duration: 0.48,
+          ease: 'power2.inOut',
+        })
+        .to(item.rotation, { x: 0.17, y: -0.11, duration: 0.19, yoyo: true, repeat: 1 }, '<')
+        .to(item.scale, { x: 0.85, y: 0.3, duration: 0.3 }, '<0.05')
+        .to(item.position, {
+          z: mouth.z - 72,
+          duration: 0.32,
+          ease: 'power2.inOut',
+          onStart: () => beep(290),
+        })
       return
     }
     if (!route) return
@@ -347,11 +371,34 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     } else if (name === 'mug') move(left.mug.position, { y: 62, duration: 0.38, onComplete: finish })
     else finish()
   }
+  let product: ReturnType<typeof turntable> | undefined
+  let booth = '',
+    prevX = 0,
+    prevY = 0,
+    disposed = false
+  function loadBooth(id: string) {
+    if (booth === id) return
+    product?.dispose()
+    product = undefined
+    booth = id
+    delete container.dataset.product
+    if (!id) return
+    void import('./Turntable')
+      .then(({ turntable }) => {
+        if (disposed || id !== booth || product) return
+        product = turntable(renderer, id, true)
+        container.dataset.product = id
+        shadow()
+      })
+      .catch(() => {
+        /* Keep the original photograph when WebGL resources are limited. */
+      })
+  }
   function down(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0 || acting) return
     hit = pick(e)
-    downX = e.clientX
-    downY = e.clientY
+    prevX = downX = e.clientX
+    prevY = downY = e.clientY
     drag = true
     dragged = false
     initial = anim.rotation
@@ -363,6 +410,14 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     const dx = e.clientX - downX,
       dy = e.clientY - downY
     if (drag && Math.hypot(dx, dy) > 6) dragged = true
+    if (dragged && drag && !home && product && hit === 'screen') {
+      const rate = 5 / (w * (narrow() ? 0.8 : 0.43))
+      product.drag((e.clientX - prevX) * rate, (e.clientY - prevY) * rate)
+      prevX = e.clientX
+      prevY = e.clientY
+      return
+    }
+    if (dragged && drag && home && e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx)) return
     if (dragged && drag && home) {
       over('')
       gsap.killTweensOf(anim, 'rotation,tilt')
@@ -383,7 +438,11 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   function up(e: PointerEvent) {
     if (!drag) return
     drag = false
-    if (e.type === 'pointercancel') dragged = true
+    if (e.type === 'pointercancel') {
+      move(anim, { rotation: 0, tilt: 0, duration: 0.5 })
+      return
+    }
+    if (product && dragged && hit === 'screen') return
     if (!dragged) {
       click(hit)
       return
@@ -418,6 +477,12 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   scene.traverse((o) => {
     if (o instanceof T.Light) o.layers.enable(1)
   })
+  let onscreen = true
+  const visibility = new IntersectionObserver(([entry]) => {
+    onscreen = entry.isIntersecting
+    if (onscreen) shadow()
+  })
+  visibility.observe(container)
   let fullAt = -1000
   let old = '',
     last = 0,
@@ -425,11 +490,34 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     evalAt = 0,
     ready = false
   const u = mt.screen.u
+  let clockCheck = -Infinity
+  function timeOfDay(now: number) {
+    if (now < clockCheck) return
+    clockCheck = now + 15000
+    const local = new Date(),
+      hour = local.getHours() + local.getMinutes() / 60 + local.getSeconds() / 3600
+    const ramp = (a: number, b: number) => T.MathUtils.smoothstep(hour, a, b)
+    const daylight = ramp(6.5, 8.5) * (1 - ramp(16.5, 18.5))
+    const dusk = Math.max(0, ramp(5, 6.5) * (1 - ramp(18.5, 20)) - daylight)
+    bg.win.uniforms.day.value = daylight
+    bg.win.uniforms.dusk.value = dusk
+    bg.win.uniforms.dawn.value = hour < 12 ? 1 : 0
+    lighting.rim.intensity = 0.65 + daylight * 1.3 + dusk * 0.85
+    lighting.rim.color.set(0x92ccff).lerp(new T.Color(hour < 12 ? 0xffccaf : 0xff9f60), dusk)
+    lighting.sky.intensity = 0.32 + daylight * 0.46 + dusk * 0.18
+    lighting.sky.color.set(0xffedd8).lerp(new T.Color(0xb8dafe), daylight)
+    lighting.front.intensity = 0.44 + daylight * 0.15
+    scene.environmentIntensity = 0.13 + daylight * 0.17
+    container.dataset.light =
+      daylight > 0.5 ? 'day' : dusk > 0.22 ? (hour < 12 ? 'dawn' : 'dusk') : 'night'
+    shadow()
+  }
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
-    if (document.hidden || !w || !h || paused) return
+    if (!onscreen || document.hidden || !w || !h || paused) return
     const { view: page, selection } = props.current
     if (page === 'arcade') return
+    timeOfDay(now)
     const reel = page === 'featured'
     const movingCamera =
       !still && (Math.abs(mouse.x - anim.pan) > 0.002 || Math.abs(mouse.y - anim.pitch) > 0.002)
@@ -449,7 +537,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       if (reel && !screenOn) power()
       if (!reel)
         for (const [i, tape] of cassettes.entries()) {
-          tape.position.set(-455, 184 - i * 31, -41)
+          tape.position.set(-455, 215 - i * 31, -41)
           tape.scale.setScalar(1)
           tape.rotation.set(0, 0, 0)
         }
@@ -469,7 +557,10 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       t * 0.26,
       0.2 + 0.16 * Math.cos(t * 0.55),
     )
-    mt.screen.tune(reel ? selection : tmp, still)
+    const item = projects[selection]
+    loadBooth(reel && models.includes(item.id) ? item.id : '')
+    product?.render(now)
+    mt.screen.tune(reel ? selection : tmp, still, product?.texture)
     u.time.value = bg.win.uniforms.time.value = t
     u.change.value = Math.min(1, u.change.value + dt)
     lighting.key.intensity = 385000 * anim.light
@@ -533,6 +624,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   return () => {
     cancelAnimationFrame(raf)
     observer.disconnect()
+    visibility.disconnect()
     canvas.removeEventListener('pointerdown', down)
     canvas.removeEventListener('pointermove', travel)
     canvas.removeEventListener('pointerup', up)
@@ -542,6 +634,8 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     canvas.removeEventListener('webglcontextrestored', restored)
     labels.forEach((el) => el.removeEventListener('click', action))
     tweens.forEach((t) => t.kill())
+    disposed = true
+    product?.dispose()
     mt.screen.dispose()
     const materials = new Set<T.Material>(),
       textures = new Set<T.Texture>()
@@ -561,6 +655,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     textures.forEach((t) => t.dispose())
     bg.env.dispose()
     bg.win.uniforms.photo.value.dispose()
+    bg.win.uniforms.skyline.value.dispose()
     lighting.lamp.shadow.dispose()
     renderer.dispose()
   }
@@ -578,6 +673,7 @@ export default function World(props: Props) {
     <div ref={root} className={'world ' + props.view}>
       <canvas aria-label="3D studio. Click to explore, drag to rotate the monitor." />
       <div className="object-note mono" hidden />
+      <div className="rotate-note mono">↔ &nbsp; Drag to rotate</div>
       {['tape0', 'pad', 'camera', 'book'].map((id) => (
         <button
           key={id}
