@@ -2,7 +2,11 @@ import { chromium } from 'playwright-core'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const base = process.env.SITE || 'http://127.0.0.1:5173/'
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: true,
+  args: ['--enable-unsafe-swiftshader'],
+})
 await mkdir('.cache', { recursive: true })
 const issues = []
 try {
@@ -23,6 +27,7 @@ try {
     [1010, 660],
     [390, 844],
     [375, 667],
+    [402, 694],
     [844, 390],
     [320, 568],
     [820, 1180],
@@ -35,7 +40,7 @@ try {
         const title = document.querySelector('.reel-copy h1'),
           copy = document.querySelector('.reel-copy'),
           c = copy.getBoundingClientRect(),
-          btn = document.querySelector('.switcher').getBoundingClientRect()
+          btn = document.querySelector('.tuner').getBoundingClientRect()
         const style = getComputedStyle(title)
         const ctx = document.createElement('canvas').getContext('2d')
         ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily

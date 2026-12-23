@@ -1,7 +1,9 @@
+import type { Cue } from '../sound'
+
 export type Context = CanvasRenderingContext2D
 export type Console = {
   c: Context
-  beep: (id: number) => void
+  beep: (id: Cue) => void
   announce: (s: string) => void
   reduced: MediaQueryList
 }

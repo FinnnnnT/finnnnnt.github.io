@@ -53,6 +53,7 @@ export function menu(
   const touch = matchMedia('(pointer: coarse)')
   const scene = road(c)
   let time = 0,
+    picked = -1,
     index = entries.findIndex((e) => e[0] === selected)
   announce(
     'FT Arcade. Select with arrows and Enter, or use 1 for Liftwell Ascent, 2 for Night Circuit, 3 for Blackjack. Escape returns to the studio.',
@@ -60,8 +61,9 @@ export function menu(
   function pick(i: number) {
     if (i < 0 || i === index) return
     index = i
+    picked = time
     announce(entries[index][1])
-    beep(480)
+    beep('hover')
   }
   function hit(x: number, y: number) {
     if (x < 52 || x > 397 || y < 191 || y >= 383) return -1
@@ -92,7 +94,8 @@ export function menu(
         if (active) {
           poly(c, ivory, x + 8, y, x + 318, y, x + 317, y + 4, x + 7, y + 4)
           poly(c, '#ff7033', x + 4, y + 29, x + 314, y + 29, x + 310, y + 55, x, y + 55)
-          poly(c, ivory, x - 16, y + 17, x - 4, y + 27, x - 19, y + 37)
+          const tip = reduced.matches ? x : x - 12 * Math.max(0, 1 - (time - picked) / 0.18) ** 2
+          poly(c, ivory, tip - 16, y + 17, tip - 4, y + 27, tip - 19, y + 37)
         }
         text(c, '0' + (i + 1), x + 35, y + 29, 20, active ? ink : gold)
         box(c, active ? '#91252a' : '#695e69', x + 57, y + 13, 2, 29)

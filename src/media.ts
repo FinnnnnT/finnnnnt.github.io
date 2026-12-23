@@ -47,6 +47,7 @@ export const clips = [
   'tinyescape',
   'familyboard',
 ]
+export const clipUrl = (id: string) => 'loops/' + id + '.mp4' + (id === 'familyboard' ? '?v=2' : '')
 export const poster = (id: string) => (clips.includes(id) ? 'loops/' + id + '.webp' : media[id].cover)
 
 export const models = ['nasa', 'float', 'birdhouse', 'venom']

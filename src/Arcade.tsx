@@ -26,7 +26,7 @@ function mount(canvas: HTMLCanvasElement, beep: Console['beep'], announce: Conso
   function launch(id: GameId) {
     active = last = id
     game = games[id](display)
-    beep(720)
+    beep('launch')
     render(0)
   }
   function back() {
@@ -34,7 +34,7 @@ function mount(canvas: HTMLCanvasElement, beep: Console['beep'], announce: Conso
     game.release?.()
     active = 'menu'
     game = menu(display, launch, last)
-    beep(410)
+    beep('back')
     render(0)
   }
   function render(dt: number) {
@@ -165,7 +165,7 @@ export function Arcade({ beep }: { beep: Console['beep'] }) {
     () =>
       mount(
         canvas.current!,
-        (freq) => sound.current(freq),
+        (name) => sound.current(name),
         (message) => {
           if (live.current) live.current.textContent = message
         },

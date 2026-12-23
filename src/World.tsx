@@ -11,11 +11,17 @@ import { cartridges, tapeY, tapes, lights, ambientShadow, interior } from './Des
 import { models } from './media'
 import type { turntable } from './Turntable'
 import { projects } from './projects'
-import { beep } from './sound'
+import { cue } from './sound'
 
 const narrow = () =>
   matchMedia('(max-aspect-ratio:6/5), (max-width:849px) and (min-height:621px)').matches
-type Props = { view: string; selection: number; select: (i: number) => void }
+type Props = {
+  onFallback: (failed: boolean) => void
+  view: string
+  selection: number
+  select: (i: number) => void
+  tuner: React.RefObject<((i: number) => void) | null>
+}
 const hints: Record<string, string> = {
   pad: 'Play arcade games',
   camera: 'About Finn',
@@ -23,14 +29,17 @@ const hints: Record<string, string> = {
   book: 'Open all projects',
   mug: 'Get in touch',
   card: 'About Finn',
-  power: 'Power',
+  power: 'Power off',
+  previous: 'Previous project',
+  next: 'Next project',
   keyboard: 'Browse projects',
   base: 'All projects',
   monitor: 'Drag to rotate',
 }
 tapes.forEach((p, i) => (hints['tape' + i] = p.title))
 
-function fallback(container: HTMLElement) {
+function fallback(container: HTMLElement, props: Props) {
+  props.onFallback(true)
   const hour = new Date().getHours()
   container.dataset.still = hour >= 8 && hour < 17 ? 'day' : hour >= 5 && hour < 20 ? 'dusk' : 'night'
   container.dataset.failed = 'true'
@@ -48,7 +57,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       powerPreference: 'high-performance',
     })
   } catch {
-    fallback(container)
+    fallback(container, props.current)
     return
   }
   const scene = new T.Scene(),
@@ -87,7 +96,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     base = createBaseUnit(plastic)
   const rest = left.pad.position.clone(),
     restAngle = left.pad.rotation.y
-  const mt = createMonitor(plastic, loader)
+  const mt = createMonitor(plastic, loader, container)
   const arcade = gameScreen(mt.screen.face)
   kb.position.set(-22, 0, 242)
   base.position.set(0, 52, 13)
@@ -108,7 +117,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     monitor: mt.pivot,
     screen: mt.screen.face,
     card: mt.card,
-    power: mt.power,
+    ...mt.keys,
     lamp: left.lamp,
     pad: left.pad,
     mug: left.mug,
@@ -209,7 +218,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
         w,
     )
     const targetH = portrait
-      ? Math.max((550 * h) / (w * 0.8), 1180)
+      ? Math.max((550 * h) / (w * 0.78), 1340)
       : Math.max((550 * h) / (w * 0.48), 700)
     const x = anim.pan * 120 * (1 - z) * (1 - play) - z * (portrait ? 110 : 355)
     const y = 401 + (32 + anim.pitch * 52) * (1 - z - play) + z * 35
@@ -225,7 +234,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       w,
       h,
       -(portrait ? 0 : 0.18 * w * z),
-      h * ((1 - z - play) * (w / h < 1 ? 0.054 : 65 / height) + z * (portrait ? 0.232 : 0.023)),
+      h * ((1 - z - play) * (w / h < 1 ? 0.054 : 65 / height) + z * (portrait ? 0.213 : 0.023)),
       w,
       h,
     )
@@ -239,6 +248,32 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     book: [562, 59, 157],
   }
   const vec = new T.Vector3()
+  type PanelKey = keyof typeof mt.keys
+  const panel = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-key]'))
+  const previewAction = container.querySelector<HTMLButtonElement>('.preview-action')!
+  const { preview } = mt.screen
+  container.dataset.power = 'on'
+  function place(el: HTMLElement, object: T.Object3D, height = 0) {
+    object.localToWorld(vec.set(0, height, 6)).project(cam)
+    el.style.transform =
+      'translate3d(' +
+      Math.round((vec.x + 1) * w * 0.5) +
+      'px,' +
+      Math.round((1 - vec.y) * h * 0.5) +
+      'px,0) translate(-50%,-50%)'
+  }
+  function layoutPanel() {
+    for (const button of panel) {
+      const key = mt.keys[button.dataset.key as PanelKey]
+      place(button, key)
+      const width =
+        ((key === mt.keys.power ? 50 : 41) * h) /
+        (cam.position.distanceTo(key.getWorldPosition(vec)) * 2 * Math.tan((cam.fov * Math.PI) / 360))
+      button.style.width = Math.max(44, width + 3) + 'px'
+      button.style.height = Math.max(44, width * 0.94) + 'px'
+    }
+    place(previewAction, mt.screen.face)
+  }
   function layout() {
     for (const pin of pins) {
       const pt = pinCoords[pin.dataset.pin!]
@@ -278,8 +313,10 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     if (changed('screen')) move(mt.screen.u.hover, { value: name === 'screen' ? 1 : 0 })
     tip.hidden = !hints[name]
     if (!tip.hidden) {
-      tip.textContent = (tmp >= 0 ? '0' + (tmp + 1) + '  /  ' : '') + hints[name]
-      beep(410)
+      tip.textContent =
+        (tmp >= 0 ? '0' + (tmp + 1) + '  /  ' : '') +
+        (name === 'power' && !screenOn ? 'Power on' : hints[name])
+      cue('hover')
     }
     canvas.style.cursor = name === 'monitor' ? 'grab' : name ? 'var(--point)' : ''
     container.dataset.hover = name
@@ -287,32 +324,68 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   function navigate(path: string) {
     location.hash = path
   }
+  function press(name: PanelKey) {
+    const key = mt.keys[name]
+    if (still) return
+    gsap.killTweensOf(key.position)
+    key.position.z = -0.8
+    move(key.position, { z: 3, duration: 0.18, ease: 'power2.out' })
+  }
   function power() {
     screenOn = !screenOn
-    beep(screenOn ? 870 : 160)
+    container.dataset.power = screenOn ? 'on' : 'off'
+    const button = panel.find((b) => b.dataset.key === 'power')!
+    const title = screenOn ? 'Power off' : 'Power on'
+    button.setAttribute('aria-label', title)
+    button.lastElementChild!.textContent = title
+    cue(screenOn ? 'powerOn' : 'powerOff')
     move(anim, { power: screenOn ? 1 : 0, duration: 0.45 })
-    if (!still) move(mt.power.position, { z: -1, duration: 0.08, yoyo: true, repeat: 1 })
+    press('power')
+    preview.setActive(screenOn)
+  }
+  props.current.tuner.current = (i) => {
+    const current = props.current.selection
+    if (!screenOn) power()
+    const step = (i - current + projects.length) % projects.length
+    if (step === 1 || step === projects.length - 1) press(step === 1 ? 'next' : 'previous')
+    if (!step && preview.blocked()) preview.manual()
+    if (i !== current) mt.screen.tune(i, still)
   }
   function click(name: string) {
     if (acting) return
     const { view, select, selection } = props.current
     if (view === 'arcade') return
-    if (view === 'featured') {
-      if (name === 'screen' || name === 'monitor') navigate('project/' + projects[selection].id)
-      return
-    }
     if (name === 'power' || (!screenOn && name === 'screen')) {
       power()
       return
     }
+    if (name === 'previous' || name === 'next') {
+      const offset = name === 'next' ? 1 : -1
+      const i = (selection + offset + projects.length) % projects.length
+      if (view === 'studio') {
+        cue(name)
+        press(name)
+        if (!screenOn) power()
+        mt.screen.tune(i, still)
+        navigate('featured')
+      }
+      select(i)
+      return
+    }
+    if (view === 'featured') {
+      if (name === 'screen' && preview.blocked()) preview.manual()
+      else if (name === 'screen' || name === 'monitor') navigate('project/' + projects[selection].id)
+      return
+    }
     if (name === 'screen' || name === 'monitor') {
+      mt.screen.tune(selection, still)
       navigate('featured')
       return
     }
     if (name === 'lamp') {
       lightOn = !lightOn
       move(anim, { light: lightOn ? 1 : 0, duration: 0.24 })
-      beep(255)
+      cue('lamp')
       return
     }
     if (!name) return
@@ -336,13 +409,14 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       const i = Number(name[4]),
         item = cassettes[i]
       if (!screenOn) power()
+      mt.screen.tune(i, still)
       if (still) {
         select(i)
         navigate('featured')
         return
       }
       acting = true
-      beep(550)
+      cue('press')
       tmp = i
       const tl = gsap.timeline({ onUpdate: shadow })
       tweens.add(tl)
@@ -369,13 +443,13 @@ function start(container: HTMLDivElement, props: { current: Props }) {
           z: mouth.z - 72,
           duration: 0.32,
           ease: 'power2.inOut',
-          onStart: () => beep(290),
+          onStart: () => cue('insert'),
         })
       return
     }
     if (!route) return
     acting = true
-    beep(510)
+    cue('press')
     const finish = () => {
       acting = false
       navigate(route)
@@ -486,7 +560,14 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     }
     const dx = e.clientX - downX,
       dy = e.clientY - downY
-    if (props.current.view === 'featured' && Math.abs(dx) > 45) {
+    if (
+      props.current.view === 'featured' &&
+      e.pointerType === 'touch' &&
+      dy > 75 &&
+      dy > Math.abs(dx)
+    ) {
+      navigate('studio')
+    } else if (props.current.view === 'featured' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
       props.current.select(
         (props.current.selection + (dx < 0 ? 1 : -1) + projects.length) % projects.length,
       )
@@ -505,8 +586,21 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   canvas.addEventListener('pointerup', up)
   canvas.addEventListener('pointercancel', up)
   canvas.addEventListener('pointerleave', leave)
-  const labels = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-pin]'))
-  const action = (e: Event) => click((e.currentTarget as HTMLElement).dataset.pin!)
+  const labels = [...pins, ...panel]
+  const action = (e: Event) => {
+    const { pin, key } = (e.currentTarget as HTMLElement).dataset
+    click((pin ?? key)!)
+  }
+  function glow(e: PointerEvent | FocusEvent) {
+    const key = (e.currentTarget as HTMLElement).dataset.key as PanelKey
+    const hover = e.type === 'pointerenter' || e.type === 'focus'
+    const surface = mt.keys[key].material as T.MeshStandardMaterial
+    surface.emissive.setHex(hover ? 0x603410 : 0)
+    if (e.type === 'pointerenter' && (e as PointerEvent).pointerType === 'mouse') cue('hover')
+    shadow()
+  }
+  const panelEvents = ['pointerenter', 'pointerleave', 'focus', 'blur'] as const
+  panel.forEach((el) => panelEvents.forEach((event) => el.addEventListener(event, glow)))
   labels.forEach((el) => el.addEventListener('click', action))
   // Freeze the static desk between interactions. Only the display needs a new frame at idle.
   const backdrop = scene.background as T.Scene['background']
@@ -569,7 +663,15 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       tweens.size > 0 ||
       Math.abs(anim.zoom - (reel ? 1 : 0)) > 0.005 ||
       Math.abs(anim.rotation) > 0.001
-    const interval = playing ? 15 : reel || tmp !== -1 ? (still ? 100 : 31) : still ? 500 : 75
+    const interval = playing
+      ? 15
+      : reel || tmp !== -1
+        ? still && !(u.signal.value instanceof T.VideoTexture)
+          ? 100
+          : 31
+        : still
+          ? 500
+          : 75
     if (!active && !renderer.shadowMap.needsUpdate && now - last < interval) return
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
@@ -607,17 +709,20 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     view()
     if (!reel && !playing && (active || renderer.shadowMap.needsUpdate)) layout()
     mt.pivot.rotation.set(anim.tilt, anim.rotation, 0)
+    if (reel && (active || renderer.shadowMap.needsUpdate)) layoutPanel()
     // Slide the pinned photo clear of the game's top-right pause target.
     mt.card.position.x = 277 + 48 * anim.play
     const t = still ? 1 : now * 0.001
     const item = projects[selection]
     loadBooth(reel && models.includes(item.id) ? item.id : '')
-    product?.render(now)
-    mt.screen.tune(
-      playing ? -2 : reel ? selection : tmp,
-      still,
-      arcade.update(playing) ?? product?.texture,
-    )
+    if (screenOn) {
+      product?.render(now)
+      mt.screen.tune(
+        playing ? -2 : reel ? selection : tmp,
+        still,
+        arcade.update(playing) ?? product?.texture,
+      )
+    } else if (!reel) mt.screen.tune(-1, still)
     u.time.value = bg.win.uniforms.time.value = t
     u.change.value = Math.min(1, u.change.value + dt)
     lighting.key.intensity = 385000 * anim.light
@@ -636,6 +741,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     renderer.render(scene, cam)
     if (!ready) {
       ready = true
+      props.current.onFallback(false)
       delete container.dataset.failed
       container.dataset.ready = 'true'
       clearTimeout(deadline)
@@ -671,11 +777,13 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   function lost(e: Event) {
     e.preventDefault()
     paused = true
+    preview.setActive(false)
     container.dataset.ready = 'false'
-    fallback(container)
+    fallback(container, props.current)
   }
   function restored() {
     paused = false
+    preview.setActive(screenOn)
     ready = false
     delete container.dataset.failed
     shadow()
@@ -684,7 +792,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   canvas.addEventListener('webglcontextrestored', restored)
   // Show the first correctly lit scene only after all static textures have settled.
   const deadline = window.setTimeout(() => {
-    if (!ready) fallback(container)
+    if (!ready) fallback(container, props.current)
   }, 9500)
   void Promise.all([assets, mt.screen.ready]).then(() => {
     if (disposed) return
@@ -705,6 +813,8 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     canvas.removeEventListener('webglcontextlost', lost)
     canvas.removeEventListener('webglcontextrestored', restored)
     labels.forEach((el) => el.removeEventListener('click', action))
+    panel.forEach((el) => panelEvents.forEach((event) => el.removeEventListener(event, glow)))
+    props.current.tuner.current = null
     tweens.forEach((t) => t.kill())
     disposed = true
     product?.dispose()
@@ -743,7 +853,19 @@ export default function World(props: Props) {
   }, [])
   return (
     <div ref={root} className={'world ' + props.view}>
+      <video className="crt-source" muted playsInline loop aria-hidden="true" tabIndex={-1} />
       <canvas aria-label="3D studio. Click to explore, drag to rotate the monitor." />
+      {['previous', 'next', 'power'].map((name) => (
+        <button type="button" key={name} data-key={name} aria-label={hints[name]}>
+          <span>{hints[name]}</span>
+        </button>
+      ))}
+      <button type="button" className="preview-action" hidden>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+          <path d="M2 1L13 7L2 13Z" />
+        </svg>
+        <span>Play preview</span>
+      </button>
       <div className="object-note mono" hidden />
       <div className="rotate-note mono">↔ &nbsp; Drag to rotate</div>
       {['tape0', 'pad', 'camera', 'book'].map((id) => (

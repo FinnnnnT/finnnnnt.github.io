@@ -17,7 +17,7 @@ Open the local address printed by Vite. For a type check and production bundle, 
 
 ## Explore
 
-- Drag to rotate the monitor. Tap its glass or scroll to see previews. Use the arrows, wheel, a horizontal swipe, or the numbered selector to switch projects. Escape backs out.
+- Drag to rotate the monitor. Tap its glass or scroll to see previews. The round buttons below the glass switch projects. The rectangular power button turns the screen off and back on. The keyboard arrows, wheel, horizontal swipes and numbered scale also change projects. Choose Back to Studio, press Escape, swipe down outside a draggable model or scroll up from the first project to return.
 - On a wide display, each of the six cartridges cues a different project. Turn the lamp or monitor off and on. Select the sketchbook or keyboard for the full catalog, the camera or portrait for the profile, the mug for contact, or the controller for a three-game arcade.
 - The persistent navigation also reaches the catalog, profile and contact pages. The catalog supports filters, search, and grid and list views. Press the slash key for search.
 - On portrait phones, scroll from the desk into the complete archive. In the showcase, drag across a product to rotate it. On its case study, choose Rotate in 3D to inspect the model separately. Sound starts muted. The studio supports reduced motion, and the still frame and navigation remain available without WebGL.
@@ -40,7 +40,7 @@ The time cycle in `src/World.tsx` uses device-local time with gradual changes ar
 
 Three.js generates the studio geometry. A custom shader samples the window area of an AI-generated night scene in `public/window.webp` and adds rain. `public/studio.webp` is a capture of the working WebGL scene. [Surface credits](public/surface/credits.txt) cover the CC0 manufacturing textures, walnut and night environment for reflections. Font licenses are in `public`.
 
-The 3D module and arcade load separately. The renderer limits pixel count, adjusts resolution on slow devices and reuses the static desk between full scene updates. Shadows refresh on movement. The monitor loads video on demand and releases the previous signal on a channel change.
+The 3D module and arcade load separately. The renderer limits pixel count, adjusts resolution on slow devices and reuses the static desk between full scene updates. Shadows refresh on movement. The CRT reuses one inline video player. `src/Preview.ts` tracks playback and offers a manual start or retry on the screen if playback is blocked or stalls. With reduced motion, previews wait for a tap. Without WebGL, the selected video uses native browser controls.
 
 Implementation references include the [Three.js renderer](https://threejs.org/docs/pages/WebGLRenderer.html), [physically based materials](https://threejs.org/docs/pages/MeshStandardMaterial.html), and Epic’s [real-time rendering guidelines](https://dev.epicgames.com/documentation/unreal-engine/guidelines-for-optimizing-rendering-for-realtime-in-unreal-engine).
 
@@ -53,12 +53,13 @@ With Chrome installed and the development server on port 5173, run
 ```sh
 node tests/studio.mjs
 node tests/channels.mjs
+node tests/preview.mjs
 node tests/world.mjs
 node tests/exhibits.mjs
 node tests/console.mjs
 ```
 
-Set the environment variable `SITE` to target another URL. Captures go to the ignored `.cache` directory.
+Set the environment variable `SITE` to target another URL. For `tests/preview.mjs`, set `BROWSER` to `webkit` to run against an installed Playwright WebKit. It checks the actual rendered glass as well as playback progress. Captures go to the ignored `.cache` directory.
 
 ## Publish
 

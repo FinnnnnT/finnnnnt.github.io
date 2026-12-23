@@ -20,7 +20,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { projects, type Project } from './projects'
-import { media, models, clips, poster } from './media'
+import { media, models, clips, clipUrl, poster } from './media'
 import { captions } from './captions'
 import './pages.css'
 import { proportions } from './ratios'
@@ -102,7 +102,7 @@ export function Film({ p, play }: { p: Project; play: boolean }) {
     <div className="film" aria-hidden="true">
       <img src={src} alt="" loading="lazy" />
       {play && clip && (
-        <video key={p.id} autoPlay muted loop playsInline poster={src} src={'loops/' + p.id + '.mp4'} />
+        <video key={p.id} autoPlay muted loop playsInline poster={src} src={clipUrl(p.id)} />
       )}
     </div>
   )
@@ -360,7 +360,8 @@ export function CaseStudy({
   lightbox: number | null
   show: (i: number | null) => void
 }) {
-  const [play, setPlay] = useState(!reduce())
+  const [play, setPlay] = useState(false)
+  const preview = useRef<HTMLVideoElement>(null)
   const [interactive, inspect] = useState(false)
   const [watch, showVideo] = useState(false)
   const family = p.id === 'familyboard'
@@ -488,8 +489,25 @@ export function CaseStudy({
                 referrerPolicy="strict-origin-when-cross-origin"
                 src="https://www.youtube-nocookie.com/embed/bOls1XBLLjY?autoplay=1&rel=0"
               />
+            ) : clips.includes(p.id) ? (
+              <div className="film">
+                <video
+                  ref={preview}
+                  muted
+                  playsInline
+                  loop
+                  autoPlay={!reduce()}
+                  preload="metadata"
+                  poster={poster(p.id)}
+                  src={clipUrl(p.id)}
+                  aria-label={p.title + ' preview'}
+                  onPlaying={() => setPlay(true)}
+                  onPause={() => setPlay(false)}
+                  onError={() => setPlay(false)}
+                />
+              </div>
             ) : (
-              <Film p={p} play={play} />
+              <Film p={p} play={false} />
             )}
             {watch && (
               <button className="textlink return-clip mono" onClick={() => showVideo(false)}>
@@ -509,7 +527,12 @@ export function CaseStudy({
               <button
                 className="circle"
                 aria-label={play ? 'Pause preview' : 'Play preview'}
-                onClick={() => setPlay(!play)}
+                onClick={() => {
+                  const v = preview.current!
+                  if (!v.paused) return v.pause()
+                  if (v.error) v.load()
+                  void v.play().catch(() => setPlay(false))
+                }}
               >
                 {play ? <Pause /> : <Play />}
               </button>

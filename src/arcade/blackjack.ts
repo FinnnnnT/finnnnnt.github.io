@@ -127,7 +127,7 @@ export function blackjack({ c, announce, beep, reduced }: Console): Game {
     last = hand
     elapsed = 0
     hand.push(deck.pop()!)
-    beep(290 + hand.length * 40)
+    beep('deal')
   }
   const natural = (hand: Hand) => hand.length === 2 && total(hand) === 21
   function settle() {
@@ -179,7 +179,7 @@ export function blackjack({ c, announce, beep, reduced }: Console): Game {
         points +
         ' points. Press Enter for a new hand.',
     )
-    beep(delta > 0 ? 910 : delta === 0 ? 370 : 160)
+    beep(delta > 0 ? 'win' : delta === 0 ? 'draw' : 'loss')
   }
   function dealerTurn() {
     mode = 'dealer'
@@ -227,6 +227,7 @@ export function blackjack({ c, announce, beep, reduced }: Console): Game {
       return
     }
     if (i !== 1) draw(player)
+    else beep('press')
     if (i === 2) stake = 2
     if (i !== 0 || total(player) >= 21) dealerTurn()
     else {
@@ -316,7 +317,7 @@ export function blackjack({ c, announce, beep, reduced }: Console): Game {
   function pick(i: number) {
     if (i >= 0 && choice !== i) {
       choice = i
-      beep(490)
+      beep('hover')
       announce(actions[i])
     }
   }

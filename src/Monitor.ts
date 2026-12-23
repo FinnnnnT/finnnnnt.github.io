@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { createPreview } from './Preview'
 import { lockScreen } from './LockScreen'
 import { projects } from './projects'
-import { clips, poster, personal } from './media'
+import { clips, clipUrl, poster, personal } from './media'
 
 export function paint(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas')
@@ -101,7 +102,7 @@ function cabinet(plastic: T.MeshStandardMaterial) {
   return mesh
 }
 
-function tube() {
+function tube(container: HTMLElement) {
   const g = new T.PlaneGeometry(558, 415, 42, 30)
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -116,6 +117,7 @@ function tube() {
     uniforms: {
       signal: { value: idle as T.Texture },
       ratio: { value: 4 / 3 },
+      fullWidth: { value: 0 },
       time: { value: 0 },
       change: { value: 1 },
       power: { value: 1 },
@@ -133,7 +135,7 @@ function tube() {
     fragmentShader: `
     varying vec2 st; varying vec3 N; varying vec3 eye;
     uniform sampler2D signal;
-    uniform float ratio,time,change,power,hover,lamp;
+    uniform float ratio,fullWidth,time,change,power,hover,lamp;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
     void main(){
       vec2 q=st-.5;
@@ -144,11 +146,15 @@ function tube() {
       // Fill the curved tube without distorting the original picture. Alpha matters
       // for transparent device mockups, whose hidden RGB channels contain matte noise.
       vec2 crop=min(vec2(1.),vec2(1.34458/ratio,ratio/1.34458));
+      // Shmupformer uses the whole width for enemies and projectiles.
+      // Extend its black sky rather than cropping the edges of the playfield.
+      if (fullWidth > .5) crop=vec2(1.,ratio/1.34458);
       vec2 source=uv*crop + .5;
       vec4 pixel=texture2D(signal,source);
       float noise=hash(gl_FragCoord.xy+vec2(floor(time*22.),0.));
       vec3 backing=mix(vec3(.013,.017,.021),vec3(.081,.071,.064),1.-smoothstep(.03,.72,length(q)));
       vec3 rgb=mix(backing,pixel.rgb,pixel.a);
+      rgb*=1.-fullWidth*smoothstep(.495,.5,abs(source.y-.5));
       rgb*=1.-smoothstep(.48,.50,abs(uv.y)*step(power,.32));
       rgb*=.985+.015*sin(st.y*1040.);
       rgb*=1.-.65*dot(q,q);
@@ -168,91 +174,73 @@ function tube() {
   const face = new T.Mesh(g, mat)
   face.position.y = 11
   const u = mat.uniforms
-  let video: HTMLVideoElement | null = null,
-    texture: T.Texture | null = null
+  const video = container.querySelector('video')!
+  const preview = createPreview(video, container.querySelector<HTMLButtonElement>('.preview-action')!)
+  const blank = paint(2, 2, () => {})
+  let texture: T.Texture | null = null
   let channel = -1,
     version = 0
   function release() {
-    if (video) {
-      video.pause()
-      video.removeAttribute('src')
-      video.load()
-      video = null
-    }
     texture?.dispose()
     texture = null
   }
   function tune(index: number, reduced: boolean, model?: T.Texture) {
-    if (model) {
-      if (channel !== index || u.signal.value !== model) {
-        version++
+    if (index === -1) lock.update()
+    if (index === channel && !model) {
+      if (!preview.frame()) return
+      if (!(texture instanceof T.VideoTexture)) {
         release()
-        channel = index
-        u.ratio.value = 4 / 3
-        u.signal.value = model
-        u.change.value = reduced ? 1 : 0
+        texture = new T.VideoTexture(video)
+        texture.colorSpace = T.SRGBColorSpace
+        u.signal.value = texture
       }
+      texture.needsUpdate = true
+      u.ratio.value = video.videoWidth / video.videoHeight
       return
     }
-    if (index === -1) lock.update()
-    if (index === channel) return
+    if (index === channel && u.signal.value === model) return
     channel = index
     release()
     const ticket = ++version
-    u.signal.value = idle
+    const id = projects[index]?.id
+    u.fullWidth.value = id === 'shmupformer' ? 1 : 0
+    preview.set(!model && id && clips.includes(id) ? clipUrl(id) : '', reduced)
+    u.signal.value = model ?? (index < 0 ? idle : blank)
     u.ratio.value = 4 / 3
     u.change.value = reduced ? 1 : 0
-    if (index < 0) return
-    const project = projects[index]
-    const clip = clips.includes(project.id)
-    const jpg = poster(project.id)
-    new T.TextureLoader().load(jpg, (t) => {
+    if (!id || model) return
+    new T.TextureLoader().load(poster(id), (t) => {
       if (ticket !== version || texture instanceof T.VideoTexture) {
         t.dispose()
         return
       }
       t.colorSpace = T.SRGBColorSpace
       t.anisotropy = 4
-
       texture = t
       u.signal.value = t
       u.ratio.value = t.image.width / t.image.height
     })
-    if (!clip || reduced) return
-    const v = document.createElement('video')
-    video = v
-    v.muted = true
-    v.playsInline = true
-    v.loop = true
-    v.addEventListener(
-      'loadeddata',
-      () => {
-        if (ticket !== version) return
-        texture?.dispose()
-        texture = new T.VideoTexture(v)
-        texture.colorSpace = T.SRGBColorSpace
-
-        u.signal.value = texture
-        u.ratio.value = v.videoWidth / v.videoHeight
-      },
-      { once: true },
-    )
-    v.src = 'loops/' + project.id + '.mp4'
-    void v.play().catch(() => {})
   }
   return {
     face,
+    preview,
     ready: lock.ready,
     u,
     tune,
     dispose: () => {
       version++
       release()
+      preview.dispose()
+      blank.dispose()
       lock.dispose()
     },
   }
 }
-export function createMonitor(plastic: T.MeshStandardMaterial, loader: T.TextureLoader) {
+export function createMonitor(
+  plastic: T.MeshStandardMaterial,
+  loader: T.TextureLoader,
+  container: HTMLElement,
+) {
   const pivot = new T.Group(),
     body = new T.Group()
   pivot.position.set(0, 390, -207)
@@ -272,19 +260,71 @@ export function createMonitor(plastic: T.MeshStandardMaterial, loader: T.Texture
   }
   body.add(new T.Mesh(mergeGeometries(grilles), rubber))
   grilles.forEach((g) => g.dispose())
-  for (const x of [132, 185]) {
-    for (const [m, r, z] of [
-      [rubber, 13, 0],
-      [metal, 11.6, 4],
-      [plastic, 9.3, 6.5],
-    ] as const) {
-      const part = new T.Mesh(new T.CylinderGeometry(r, r, 5, 32), m)
-      part.rotation.x = Math.PI * 0.5
-      part.position.set(x, -224, z)
-      body.add(part)
+  // The two ivory push buttons sit inside the original turned trim rings.
+  function transport(x: number, side: -1 | 1) {
+    const ring = (material: T.MeshStandardMaterial, radius: number, depth: number, z: number) => {
+      const mesh = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 48), material)
+      mesh.rotation.x = Math.PI / 2
+      mesh.position.set(x, -224, z)
+      body.add(mesh)
     }
-    block(body, rubber, 1.7, 9, 1, 0, x - 1, -220, 9.2).rotation.z = 0.27
+    ring(rubber, 17.8, 3, 0)
+    ring(metal, 16.6, 5, 1)
+    ring(rubber, 15.4, 4, 2)
+    const profile = [
+      [0, -4],
+      [14.1, -4],
+      [14.1, 3.5],
+      [14, 4.3],
+      [13.5, 5.1],
+      [12.5, 5.5],
+      [0, 5.5],
+    ]
+    const cap = new T.Mesh(
+      new T.LatheGeometry(
+        profile.map(([r, y]) => new T.Vector2(r, y)),
+        48,
+      ).rotateX(Math.PI / 2),
+      plastic.clone(),
+    )
+    cap.position.set(x, -224, 3)
+    cap.castShadow = true
+    body.add(cap)
+    mark(cap, side)
+    return cap
   }
+  function mark(cap: T.Mesh, direction: -1 | 0 | 1) {
+    const glyph = paint(128, 128, (c) => {
+      c.translate(64, 64)
+      c.fillStyle = c.strokeStyle = '#28241c'
+      if (direction) {
+        c.scale(direction, 1)
+        c.beginPath()
+        c.moveTo(-34, -46)
+        c.lineTo(44, 0)
+        c.lineTo(-34, 46)
+        c.fill()
+      } else {
+        c.lineWidth = 13
+        c.lineCap = 'round'
+        c.beginPath()
+        c.arc(0, 5, 43, -0.84, Math.PI + 0.84)
+        c.moveTo(0, -50)
+        c.lineTo(0, -3)
+        c.stroke()
+      }
+    })
+    const symbol = new T.Mesh(
+      new T.PlaneGeometry(18, 18),
+      new T.MeshBasicMaterial({ map: glyph, transparent: true, depthWrite: false }),
+    )
+    symbol.position.z = 5.6
+    cap.add(symbol)
+  }
+  block(body, rubber, 49, 26, 4, 2.5, 256, -226, 0)
+  const power = block(body, plastic.clone(), 46, 23, 11, 2.8, 256, -226, 3)
+  mark(power, 0)
+  const keys = { previous: transport(62, -1), next: transport(154, 1), power }
   const led = new T.Mesh(
     new T.SphereGeometry(3.3, 16, 10),
     new T.MeshBasicMaterial({ color: 0xcfff71 }),
@@ -306,8 +346,6 @@ export function createMonitor(plastic: T.MeshStandardMaterial, loader: T.Texture
   halo.position.copy(led.position)
   halo.position.z = 4
   body.add(halo)
-  block(body, rubber, 42, 21, 4, 2, 256, -226, 0)
-  const power = block(body, plastic, 39, 18, 8, 2, 256, -226, 2)
   const badge = paint(1024, 110, (c) => {
     c.fillStyle = '#181814'
     c.font = 'italic 900 50px Arial'
@@ -338,7 +376,7 @@ export function createMonitor(plastic: T.MeshStandardMaterial, loader: T.Texture
   const pin = new T.Mesh(new T.SphereGeometry(5, 14, 9), metal)
   pin.position.set(0, 51, 1)
   card.add(pin)
-  const screen = tube()
+  const screen = tube(container)
   body.add(screen.face)
-  return { pivot, body, power, card, led, halo, screen }
+  return { pivot, body, keys, card, led, halo, screen }
 }

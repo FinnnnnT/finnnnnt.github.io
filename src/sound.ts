@@ -25,10 +25,38 @@ const score: [number, number[], number[]][] = [
   [45, [52, 57, 61, 64], [2.5, 61]],
 ]
 
+export type Cue =
+  | 'hover'
+  | 'press'
+  | 'previous'
+  | 'next'
+  | 'powerOn'
+  | 'powerOff'
+  | 'insert'
+  | 'back'
+  | 'lamp'
+  | 'route'
+  | 'launch'
+  | 'jumpLeft'
+  | 'jumpRight'
+  | 'land'
+  | 'pickup'
+  | 'shield'
+  | 'crash'
+  | 'passLeft'
+  | 'passRight'
+  | 'deal'
+  | 'win'
+  | 'loss'
+  | 'draw'
+
 function build(ctx: AudioContext) {
   const master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
+  const music = ctx.createGain()
+  music.gain.value = 10 ** (4 / 20) // +4 dB for the score, independent of the buttons.
+  music.connect(master)
   const room = ctx.createConvolver()
   const decay = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 1.65), ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -42,11 +70,19 @@ function build(ctx: AudioContext) {
   room.buffer = decay
   const wet = ctx.createGain()
   wet.gain.value = 0.19
-  room.connect(wet).connect(master)
+  music.connect(room).connect(wet).connect(master)
   const piano = ctx.createPeriodicWave([0, 0, 0, 0, 0, 0], [0, 1, 0.19, 0.098, 0.023, 0.013])
   const velvet = ctx.createPeriodicWave([0, 0, 0, 0], [0, 1, 0.092, 0.026])
 
-  function note(midi: number, when: number, gain: number, attack: number, duration: number, stereo = 0) {
+  function note(
+    midi: number,
+    when: number,
+    gain: number,
+    attack: number,
+    duration: number,
+    stereo = 0,
+    bus = music,
+  ) {
     const voice = ctx.createOscillator()
     const volume = ctx.createGain()
     const pan = ctx.createStereoPanner()
@@ -58,10 +94,28 @@ function build(ctx: AudioContext) {
     volume.gain.exponentialRampToValueAtTime(0.00001, when + duration)
     pan.pan.value = stereo
     voice.connect(volume).connect(pan)
-    pan.connect(master)
-    pan.connect(room)
+    pan.connect(bus)
     voice.start(when)
     voice.stop(when + duration + 0.01)
+  }
+
+  // A shared, softened noise burst supplies key travel, paper and passing air.
+  const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.24), ctx.sampleRate)
+  const samples = noise.getChannelData(0)
+  for (let i = 1; i < samples.length; i++)
+    samples[i] = samples[i - 1] * 0.72 + (Math.random() - 0.5) * 0.5
+
+  function rustle(at: number, length: number, level: number, stereo = 0) {
+    const voice = ctx.createBufferSource()
+    const env = ctx.createGain()
+    const pan = ctx.createStereoPanner()
+    voice.buffer = noise
+    pan.pan.value = stereo
+    env.gain.setValueAtTime(0, at)
+    env.gain.linearRampToValueAtTime(level, at + length * 0.18)
+    env.gain.exponentialRampToValueAtTime(0.00001, at + length)
+    voice.connect(env).connect(pan).connect(master)
+    voice.start(at, 0, length)
   }
 
   let next = 0
@@ -113,27 +167,85 @@ function build(ctx: AudioContext) {
   }
   window.addEventListener('hashchange', sync)
   document.addEventListener('visibilitychange', sync)
-  let last = -1
-  function cue(id: number) {
-    if (!playing || id === 410) return
+  let lastAction = -1
+  let lastHover = -1
+  let lastCue: Cue | undefined
+  function cue(id: Cue) {
+    if (!playing || document.hidden || !document.hasFocus()) return
     const t = ctx.currentTime
-    if (t - last < 0.09 && id !== 108 && id !== 990) return
-    last = t
-    // Quiet, pitched foley shares the score's scale. No high sweeps on hover.
-    if (id === 275) note(38, t, 0.038, 0.009, 0.18)
-    else if (id === 590 || id === 690)
-      note(id === 590 ? 54 : 57, t, 0.037, 0.019, 0.42, id === 590 ? -0.22 : 0.22)
-    else if (id === 108) {
-      note(50, t, 0.041, 0.027, 0.73)
-      note(45, t + 0.14, 0.04, 0.035, 0.91)
-    } else if (id === 990 || id === 720) {
-      note(69, t, 0.032, 0.019, 0.8)
-      if (id === 990) note(74, t + 0.13, 0.033, 0.028, 1.35)
-    } else if (id === 620 || id === 870) {
-      note(57, t, 0.028, 0.018, 0.47)
-      note(64, t + 0.07, 0.018, 0.022, 0.72)
-    } else {
-      note(id < 300 ? 43 : 50, t, 0.034, 0.011, 0.23)
+    const tone = (pitch: number, level: number, length: number, pan = 0, delay = 0) =>
+      note(pitch, t + delay, level, 0.006, length, pan, master)
+    // Sweeping across objects should never swallow the following click.
+    if (id === 'hover') {
+      if (t - Math.max(lastAction, lastHover) < 0.14) return
+      lastHover = t
+      rustle(t, 0.036, 0.065)
+      tone(66, 0.019, 0.08)
+      return
+    }
+    const elapsed = t - lastAction
+    if (elapsed < 0.1 && (id === lastCue || id === 'route')) return
+    // One selection may also wake the monitor or navigate to a different view.
+    if (elapsed < 0.055 && ['press', 'previous', 'next', 'powerOn', 'back'].includes(id)) return
+    lastAction = t
+    lastCue = id
+    switch (id) {
+      case 'previous':
+      case 'next': {
+        const side = id === 'previous' ? -0.35 : 0.35
+        rustle(t, 0.048, 0.12, side)
+        tone(side < 0 ? 54 : 57, 0.05, 0.19, side)
+        return
+      }
+      case 'powerOn':
+      case 'powerOff':
+        rustle(t, 0.085, 0.16)
+        tone(id === 'powerOn' ? 57 : 50, 0.05, 0.25)
+        tone(id === 'powerOn' ? 64 : 43, 0.038, 0.53, 0, 0.07)
+        return
+      case 'insert':
+        rustle(t, 0.22, 0.14)
+        rustle(t + 0.2, 0.07, 0.2)
+        tone(43, 0.065, 0.2, 0, 0.2)
+        return
+      case 'jumpLeft':
+      case 'jumpRight':
+        tone(id === 'jumpLeft' ? 54 : 57, 0.058, 0.34, id === 'jumpLeft' ? -0.32 : 0.32)
+        return
+      case 'land':
+      case 'crash':
+        rustle(t, id === 'land' ? 0.06 : 0.21, id === 'land' ? 0.1 : 0.22)
+        tone(38, 0.065, id === 'land' ? 0.16 : 0.48)
+        return
+      case 'passLeft':
+      case 'passRight':
+        rustle(t, 0.23, 0.12, id === 'passLeft' ? -0.58 : 0.58)
+        return
+      case 'deal':
+        rustle(t, 0.12, 0.13)
+        tone(50, 0.027, 0.085, 0, 0.05)
+        return
+      case 'loss':
+        tone(50, 0.052, 0.48)
+        tone(45, 0.048, 0.62, 0, 0.12)
+        return
+      case 'shield':
+      case 'win':
+      case 'pickup':
+        tone(69, 0.043, 0.45)
+        if (id !== 'pickup') tone(74, 0.036, 0.71, 0, 0.11)
+        return
+      case 'launch':
+      case 'route':
+        tone(57, 0.042, 0.29)
+        tone(64, 0.029, 0.41, 0, 0.06)
+        return
+      case 'back':
+      case 'lamp':
+      case 'draw':
+      case 'press':
+        rustle(t, 0.05, 0.12)
+        tone(id === 'back' ? 43 : id === 'lamp' ? 62 : 50, 0.046, 0.18)
     }
   }
   return {
@@ -147,8 +259,8 @@ function build(ctx: AudioContext) {
 }
 
 let player: ReturnType<typeof build> | undefined
-export function beep(freq = 520) {
-  player?.cue(freq)
+export function cue(name: Cue) {
+  player?.cue(name)
 }
 export function audio(on: boolean) {
   if (!window.AudioContext || (!player && !on)) return false

@@ -36,6 +36,7 @@ export function race({ c, beep, announce, reduced }: Console): Game {
     time = 0,
     cooldown = 0,
     overtake = 0,
+    passedAt = -1,
     preview = 0
   let traffic: { z: number; lane: number; color: number; passed: boolean }[] = []
   announce(
@@ -45,6 +46,7 @@ export function race({ c, beep, announce, reduced }: Console): Game {
     if (mode === 'playing') return
     if (mode !== 'paused') {
       distance = time = x = steer = speed = touch = cooldown = overtake = 0
+      passedAt = -1
       // Same starting grid on every attempt for comparable personal records.
       traffic = [0, 1, -1, 0, 1, -1, 1, 0, 1, 0, -1, 1, 0].map((lane, i) => ({
         z: 55 + i * 45,
@@ -54,7 +56,7 @@ export function race({ c, beep, announce, reduced }: Console): Game {
       }))
     }
     mode = 'playing'
-    beep(750)
+    beep('launch')
     announce('Go! Hold left or right to steer.')
   }
   function pause() {
@@ -62,6 +64,7 @@ export function race({ c, beep, announce, reduced }: Console): Game {
     touch = 0
     if (mode !== 'playing') return
     mode = 'paused'
+    beep('back')
     announce('Paused. Tap or press Space to resume.')
   }
   function update(dt: number) {
@@ -86,12 +89,13 @@ export function race({ c, beep, announce, reduced }: Console): Game {
         car.z = -18
         speed = Math.max(20, speed * 0.36)
         cooldown = 0.86
-        beep(104)
+        beep('crash')
         announce('Bump. Speed down.')
       } else if (car.z < -5) {
         car.passed = true
         overtake++
-        beep(630)
+        passedAt = time
+        beep(car.lane < x ? 'passLeft' : 'passRight')
       }
     }
     if (distance >= finish) {
@@ -101,7 +105,7 @@ export function race({ c, beep, announce, reduced }: Console): Game {
         saveScore(STORAGE, best)
       }
       announce('Finish in ' + format(time) + '. Best ' + format(best) + '. Tap to retry.')
-      beep(990)
+      beep('win')
     }
   }
   function frame(dt: number) {
@@ -158,7 +162,15 @@ export function race({ c, beep, announce, reduced }: Console): Game {
           )
         }
       }
-      text(c, time < 4 ? 'HOLD TO STEER' : overtake + ' PASSED', 320, 426, 22)
+      const passed = time - passedAt < 0.52
+      text(
+        c,
+        time < 4 && !passed ? 'HOLD TO STEER' : overtake + ' PASSED',
+        320,
+        426,
+        22,
+        passed ? teal : ivory,
+      )
       return
     }
     box(c, '#0a0e2244', 0, 0, 640, 480)

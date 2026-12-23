@@ -1,8 +1,7 @@
 import { createRoot } from 'react-dom/client'
-import { useState, useLayoutEffect, useEffect, lazy, Suspense } from 'react'
+import { useState, useRef, useLayoutEffect, useEffect, lazy, Suspense } from 'react'
 import {
   ArrowUpRight,
-  ArrowRight,
   ArrowLeft,
   LayoutGrid,
   Maximize,
@@ -13,7 +12,8 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { projects } from './projects'
-import { audio, beep } from './sound'
+import { clips, clipUrl, poster } from './media'
+import { audio, cue } from './sound'
 import { Profile } from './Profile'
 import { Archive, CaseStudy, Contact, Film, number, usePopState } from './Pages'
 import './style.css'
@@ -102,7 +102,12 @@ function Utilities({ home }: { home: boolean }) {
           </a>
         </>
       )}
-      <button className="sound" aria-pressed={sound} onClick={() => setSound(audio(!sound))}>
+      <button
+        className="sound"
+        title={sound ? 'Mute sound' : 'Enable sound'}
+        aria-pressed={sound}
+        onClick={() => setSound(audio(!sound))}
+      >
         <span className="wave" aria-hidden="true">
           <i />
           <i />
@@ -133,11 +138,15 @@ function Studio({
   view,
   selection,
   select,
+  tuner,
 }: {
   view: string
   selection: number
   select: (i: number) => void
+  tuner: React.RefObject<((i: number) => void) | null>
 }) {
+  const [fallback, setFallback] = useState(false)
+  const id = projects[selection].id
   const home = view === 'studio',
     reel = view === 'featured'
   const advance = (n: number) => select((selection + n + total) % total)
@@ -159,7 +168,8 @@ function Studio({
       delta += e.deltaY * (e.deltaMode === 1 ? 28 : 1)
       if (Math.abs(delta) < 55) return
       if (home && delta > 0) to('featured')
-      if (reel) advance(delta > 0 ? 1 : -1)
+      if (reel && selection === 0 && delta < 0) to('studio')
+      else if (reel) advance(delta > 0 ? 1 : -1)
       lastWheel = now
       delta = 0
     }
@@ -181,19 +191,42 @@ function Studio({
     <section className="workstation">
       <h1 className="sr">Finn Tang — Game &amp; Industrial Designer</h1>
       <Suspense>
-        <World view={view} selection={selection} select={select} />
+        <World
+          onFallback={setFallback}
+          view={view}
+          selection={selection}
+          select={select}
+          tuner={tuner}
+        />
       </Suspense>
-      <a
-        className="still-scene"
-        aria-label="Explore selected work"
-        href={home ? '#featured' : '#project/' + projects[selection].id}
-      >
-        {reel && (
+      {fallback && reel && clips.includes(id) ? (
+        <div className="still-scene">
           <span>
-            <Film p={projects[selection]} play={false} />
+            <video
+              controls
+              muted
+              playsInline
+              loop
+              preload="metadata"
+              poster={poster(id)}
+              src={clipUrl(id)}
+              aria-label={projects[selection].title + ' preview'}
+            />
           </span>
-        )}
-      </a>
+        </div>
+      ) : (
+        <a
+          className="still-scene"
+          aria-label="Explore selected work"
+          href={home ? '#featured' : '#project/' + projects[selection].id}
+        >
+          {reel && (
+            <span>
+              <Film p={projects[selection]} play={false} />
+            </span>
+          )}
+        </a>
+      )}
     </section>
   )
 }
@@ -205,37 +238,21 @@ function Showcase({ selection, select }: { selection: number; select: (i: number
     <section className="reel">
       <div className="reel-copy" key={p.id} aria-live="polite">
         <div className="overline mono">
-          Project {number(selection + 1)} &nbsp; / &nbsp; {p.category}
+          {number(selection + 1)} <span>/ {total}</span>
+          <i /> {p.category}
         </div>
         <h1 data-name={p.id} className={p.title.length > 8 ? 'long' : ''}>
           {p.title}
         </h1>
         <p>{p.intro}</p>
-        <a className="button" href={'#project/' + p.id}>
-          View project <ArrowUpRight size={18} />
-        </a>
-      </div>
-      <div className="switcher">
-        <button
-          className="circle"
-          aria-label="Previous project"
-          onClick={() => select((selection - 1 + total) % total)}
-        >
-          <ArrowLeft />
-        </button>
-        <div className="meter mono">
-          {number(selection + 1)} <span>/ {total}</span>
+        <div className="reel-actions">
+          <a className="button" href={'#project/' + p.id}>
+            View project <ArrowUpRight size={18} />
+          </a>
+          <a href="#studio" className="studio-return">
+            <ArrowLeft size={17} /> Back to Studio
+          </a>
         </div>
-        <button
-          className="circle"
-          aria-label="Next project"
-          onClick={() => select((selection + 1) % total)}
-        >
-          <ArrowRight />
-        </button>
-        <a className="textlink mono" href="#work">
-          <LayoutGrid size={14} /> All projects
-        </a>
       </div>
       <div className="tuner mono">
         {projects.map((item, i) => (
@@ -243,6 +260,9 @@ function Showcase({ selection, select }: { selection: number; select: (i: number
             key={item.id}
             aria-label={'Show ' + item.title}
             aria-current={selection === i}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse' && selection !== i) cue('hover')
+            }}
             onClick={() => select(i)}
           >
             <i />
@@ -265,7 +285,7 @@ function Game() {
       </div>
       <div className="cabinet">
         <Suspense fallback="Loading…">
-          <Cabinet beep={beep} />
+          <Cabinet beep={cue} />
         </Suspense>
       </div>
       <div className="game-head">
@@ -280,6 +300,7 @@ function Game() {
 function App() {
   const [path, setPath] = useState(route)
   const [page, id] = path.split('/')
+  const tuner = useRef<((i: number) => void) | null>(null)
   const [selection, setSelection] = useState(0)
   const [returnTo, setReturn] = useState('work')
   const [back, setBack] = useState('studio')
@@ -332,7 +353,11 @@ function App() {
     stage.scrollTop = scrolling ? feed.top.current : 0
   }, [scrolling])
   function select(i: number) {
-    beep(320)
+    if (view === 'featured') {
+      const offset = (i - selection + total) % total
+      if (offset) cue(offset === total - 1 || (offset !== 1 && i < selection) ? 'previous' : 'next')
+      tuner.current?.(i)
+    }
     setSelection(i)
   }
   useEffect(() => {
@@ -361,7 +386,7 @@ function App() {
       if (dest === 'featured' && project) setSelection(projects.indexOf(project))
       setLightbox(null)
       setPath(dest)
-      beep(620)
+      cue(dest === 'studio' ? 'back' : 'route')
       document.getElementById('stage')?.focus({ preventScroll: true })
     }
     const key = (e: KeyboardEvent) => {
@@ -383,7 +408,7 @@ function App() {
       <Header view={view} />
       <main id="stage" className={scrolling ? 'scroll-stage' : ''} tabIndex={-1}>
         <div className="studio-stage" hidden={!room}>
-          {room && <Studio view={view} selection={selection} select={select} />}
+          {room && <Studio view={view} selection={selection} select={select} tuner={tuner} />}
           {view === 'featured' && <Showcase selection={selection} select={select} />}
           {view === 'arcade' && <Game />}
           <Utilities home={view === 'studio'} />

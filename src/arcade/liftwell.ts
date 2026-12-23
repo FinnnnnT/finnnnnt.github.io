@@ -196,11 +196,12 @@ export function liftwell({ c, beep, announce, reduced }: Console): Game {
     burst(8, AMBER, x, y + 9)
     flight = FLIGHT
     queued = false
-    beep(side < 0 ? 590 : 690)
+    beep(side < 0 ? 'jumpLeft' : 'jumpRight')
   }
 
   function input() {
     if (mode === 'paused') {
+      beep('press')
       change('playing', 'Resumed.')
       return
     }
@@ -223,7 +224,9 @@ export function liftwell({ c, beep, announce, reduced }: Console): Game {
     else if (flight < 0.15) queued = true
   }
   function pause() {
-    if (mode === 'playing') change('paused', 'Paused. Press Space to resume.')
+    if (mode !== 'playing') return
+    beep('back')
+    change('paused', 'Paused. Press Space to resume.')
   }
   function notify(message: string) {
     notice = message
@@ -255,7 +258,7 @@ export function liftwell({ c, beep, announce, reduced }: Console): Game {
         side = side === 1 ? -1 : 1
         landed = played
         burst(8, AMBER)
-        beep(275)
+        beep('land')
       }
     } else y = Y + Math.sin(played * 19) * 2
     if (spikes[0].at < altitude - 175) spikes.shift()
@@ -274,8 +277,8 @@ export function liftwell({ c, beep, announce, reduced }: Console): Game {
         burst(18, ICE)
         if (charge < 3 && ++charge === 3) {
           notify('SHIELD ONLINE')
-          beep(990)
-        } else beep(720)
+          beep('shield')
+        } else beep('pickup')
       }
       const dx = spike.side < 0 ? x - WALL : W - WALL - x
       const dy = Math.abs(Y + altitude - spike.at - y)
@@ -286,7 +289,7 @@ export function liftwell({ c, beep, announce, reduced }: Console): Game {
         shieldAt = played
         notify('SHIELD USED')
         burst(36, ICE)
-        beep(275)
+        beep('crash')
         continue
       }
       record = score > best
@@ -296,7 +299,7 @@ export function liftwell({ c, beep, announce, reduced }: Console): Game {
       }
       hit = time
       burst(42, '#ff764a')
-      beep(108)
+      beep('loss')
       change('over', 'Game over. ' + score + ' meters. Best ' + best + '. Press Space to retry.')
       return
     }

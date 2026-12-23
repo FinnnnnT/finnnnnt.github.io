@@ -308,15 +308,14 @@ nav a[aria-current] {
   pointer-events: auto;
 }
 .reel-copy,
-.switcher,
 .tuner {
   position: absolute;
   left: 5.3vw;
 }
 .reel-copy {
-  top: 44%;
+  top: 48%;
   translate: 0 -50%;
-  width: 34%;
+  width: 33%;
   animation: lift 0.6s var(--ease) both;
 }
 .overline {
@@ -366,14 +365,45 @@ nav a[aria-current] {
 .button:hover {
   background: var(--white);
 }
-.reel .button {
-  margin-top: clamp(20px, 3.3vh, 44px);
+.reel .overline {
+  gap: 0.6em;
+  justify-content: flex-start;
 }
-.switcher {
+.reel .overline span {
+  color: #b6aea5;
+}
+.reel .overline i {
+  width: clamp(16px, 2vw, 36px);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+  margin-inline: 0.35em;
+}
+.reel-actions {
   display: flex;
   align-items: center;
-  gap: 15px;
-  bottom: 17%;
+  gap: clamp(16px, 2vw, 40px);
+  white-space: nowrap;
+  margin-top: clamp(20px, 3.3vh, 44px);
+}
+.studio-return {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 0.55em;
+  align-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+.studio-return svg {
+  transition: transform 0.3s var(--ease);
+}
+.studio-return:hover,
+.studio-return:focus-visible {
+  color: var(--amber);
+}
+.studio-return:hover svg {
+  transform: translateX(-4px);
 }
 .circle {
   display: inline-grid;
@@ -398,20 +428,11 @@ nav a[aria-current] {
   width: 18px;
   height: 18px;
 }
-.meter {
-  font-size: 15px;
-}
-.meter span {
-  color: #aba8a2;
-}
-.switcher .textlink {
-  margin-left: 1.7vw;
-}
 .tuner {
   display: flex;
-  bottom: 4.8%;
+  bottom: 4%;
   align-items: end;
-  height: 7%;
+  height: clamp(48px, 7%, 90px);
   gap: 3px;
 }
 .tuner button {
@@ -487,24 +508,34 @@ nav a[aria-current] {
     0 0 0 1px #eee5,
     0 25px 80px #0007;
 }
+@media (max-width: 1024px) and (min-aspect-ratio: 6/5) {
+  .reel-actions .button {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .studio-return {
+    font-size: 13px;
+  }
+}
 @media (min-aspect-ratio: 2/1) {
   .topbar {
     background: linear-gradient(#030303d1, transparent);
   }
 }
-@media (max-width: 849px), (max-aspect-ratio: 6/5) {
+@media (max-width: 849px) and (min-height: 621px), (max-aspect-ratio: 6/5) {
   .reel {
     background: linear-gradient(
       0deg,
-      #0a0a09 8%,
-      #080808ec 46%,
-      transparent 63%,
-      #08080808 80%,
+      #080808 9%,
+      #080808ef 45%,
+      #08080888 50%,
+      transparent 54%,
+      transparent 83%,
       #050505b0
     );
   }
   .reel-copy {
-    top: 46%;
+    top: 50%;
     left: 7%;
     translate: none;
     width: 86%;
@@ -518,22 +549,39 @@ nav a[aria-current] {
     font-size: clamp(32px, min(6.5dvh, 9vw), 76px);
     margin: 0.27em 0;
   }
-  .reel .button {
+  .reel-actions {
     margin-top: 1.7dvh;
+  }
+  .reel .button {
     padding: 11px 16px;
   }
-  .switcher {
-    bottom: 13%;
-    left: 7%;
-  }
   .tuner {
-    bottom: 4%;
-    left: 7%;
-    width: 85%;
+    bottom: max(2.8%, env(safe-area-inset-bottom));
+    left: 6%;
+    width: 88%;
     justify-content: space-between;
   }
   .mode-featured .utilities {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    top: calc(50% - 12px);
+    left: auto;
+    right: calc(7% - 12px);
+  }
+  .mode-featured .utilities .sound {
+    width: 44px;
+    font-size: 0;
+    gap: 0;
+  }
+  .mode-featured .utilities .full {
     display: none;
+  }
+  .mode-featured .topbar {
+    height: min(var(--head), 9dvh);
+  }
+  .tuner button {
+    width: 100%;
   }
   .game-head .mono {
     font-size: 10px;
@@ -584,13 +632,6 @@ nav a[aria-current] {
   .explore svg:first-child {
     display: none;
   }
-  .switcher {
-    gap: 10px;
-  }
-  .switcher .textlink {
-    margin-left: 8px;
-    font-size: 10px;
-  }
   .tuner button:hover em {
     display: none;
   }
@@ -626,7 +667,7 @@ nav a[aria-current] {
     --head: 56px;
   }
   .reel-copy {
-    top: 45%;
+    top: 48%;
     left: 5%;
     width: 39%;
     translate: 0 -50%;
@@ -641,14 +682,33 @@ nav a[aria-current] {
   .reel h1[data-name] {
     font-size: clamp(25px, 4vw, 60px);
   }
-  .switcher {
-    bottom: 6%;
-    left: 5%;
+  .tuner {
+    left: 4.5%;
+    height: 40px;
+    width: 40%;
+    bottom: 3%;
+    gap: 0;
   }
-  .tuner,
+  .tuner button {
+    width: 100%;
+    font-size: 9px;
+    gap: 4px;
+  }
   .mode-featured .utilities {
-    display: none;
+    height: 48px;
+    font-size: 10px;
   }
+  .reel-actions {
+    margin-top: 10px;
+    gap: 16px;
+  }
+  .studio-return {
+    font-size: 12px;
+  }
+  .reel .overline {
+    font-size: 10px;
+  }
+
   .game-wrap {
     padding-top: 50px;
     gap: 6px;
@@ -664,7 +724,6 @@ nav a[aria-current] {
     gap: 4px;
   }
   .reel .button {
-    margin-top: 12px;
     padding: 9px 12px;
     font-size: 12px;
   }
@@ -701,17 +760,22 @@ nav a[aria-current] {
   }
   .reel .button {
     padding: 9px 12px;
-    margin-top: 10px;
     font-size: 13px;
   }
   .reel-copy {
-    top: 45%;
+    top: calc(50% + 8px);
   }
-  .switcher {
-    bottom: 10%;
+  .mode-featured .utilities {
+    top: calc(50% - 4px);
+  }
+  .reel-actions {
+    margin-top: 10px;
+  }
+  .studio-return {
+    font-size: 13px;
   }
   .tuner {
-    bottom: 1%;
+    bottom: max(2%, env(safe-area-inset-bottom));
   }
 }
 @media (max-height: 650px) and (orientation: portrait) {
@@ -721,11 +785,20 @@ nav a[aria-current] {
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .tuner {
-    display: none;
+  .reel .overline {
+    font-size: 10px;
   }
-  .switcher {
-    bottom: 4%;
+  .tuner {
+    height: 40px;
+  }
+  .reel-copy p {
+    font-size: 13px;
+  }
+  .reel-actions {
+    gap: 15px;
+  }
+  .reel .button {
+    gap: 12px;
   }
 }
 .workstation,
@@ -793,6 +866,11 @@ nav a[aria-current] {
   aspect-ratio: 16/9;
   top: 48%;
   translate: 0 -50%;
+}
+.still-scene video {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .world[data-ready='true'] + .still-scene {
   display: none;

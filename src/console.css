@@ -86,3 +86,105 @@
     animation: none;
   }
 }
+
+/* Match the hit areas to the keycaps projected by the camera. */
+/* Keep a full size video surface behind the opaque canvas. Some WebKit
+   decoders use its initial CSS size when producing video textures. */
+.crt-source {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  height: 576px;
+  object-fit: fill;
+  pointer-events: none;
+}
+.world [data-key],
+.world .preview-action {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+}
+.world.featured [data-key],
+.world.featured[data-power='on'] .preview-action:not([hidden]) {
+  display: inline-flex;
+}
+.world [data-key] {
+  border-radius: 6px;
+}
+.world [data-key] span {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  pointer-events: none;
+  font: 500 11px var(--mono);
+  background: #10100ff5;
+  color: var(--white);
+  white-space: nowrap;
+  padding: 7px 11px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.16s var(--ease);
+}
+.world [data-key='power'] span {
+  right: 0;
+}
+.world [data-key]:focus-visible span {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .world [data-key]:hover span {
+    opacity: 1;
+  }
+}
+.world .preview-action {
+  border-radius: 999px;
+  gap: 10px;
+  min-height: 46px;
+  white-space: nowrap;
+  padding: 0 20px;
+  background: #131312ed;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow:
+    0 0 0 1px #ffffff50,
+    0 5px 25px #0004;
+}
+.world .preview-action svg {
+  color: var(--amber);
+}
+.world .preview-action:is(:hover, :focus-visible) {
+  background: #201b17;
+  box-shadow: 0 0 0 1px var(--amber);
+}
+.world[data-power='off'] .rotate-note {
+  display: none;
+}
+@media (max-height: 410px) and (orientation: landscape) {
+  .reel-copy p {
+    font-size: 12px;
+    max-width: 42ch;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .reel h1[data-name] {
+    font-size: min(4vw, 7dvh);
+  }
+  .tuner {
+    height: 32px;
+  }
+  .reel-actions {
+    margin-top: 6px;
+  }
+  .reel .button {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .mode-featured .topbar {
+    height: 46px;
+  }
+}
