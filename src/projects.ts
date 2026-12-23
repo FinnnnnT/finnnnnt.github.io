@@ -76,35 +76,6 @@ export const projects: Project[] = [
     links: [{ label: 'Watch the creature film', href: 'https://www.youtube.com/watch?v=jxPHlaBWLx0' }],
   },
   {
-    id: 'tidebound',
-    title: 'Tide Bound',
-    year: '2025',
-    category: 'Tabletop strategy',
-    type: 'Games',
-    role: 'Systems, interaction & visual design',
-    tools: ['Figma', 'Illustrator', 'Laser cutting', 'JavaScript'],
-    intro:
-      'Four to six players share one stretch of coastline. Can a fisher, a scientist and a business owner agree on what to build there over the next ten years?',
-    sections: [
-      {
-        heading: 'A local question',
-        body: 'On a visit to a Rhode Island marine research center, I saw a sensor designed to track whales. It made me think about how many different people have a stake in the same water. Jin Gu and I made a game set in a fictional city modeled on Providence.',
-      },
-      {
-        heading: 'One decision a year',
-        body: 'I designed the map, building tokens and companion interface. Players debate a policy at the table and place the consequences on the map. A tablet tracks industry and ecology across ten rounds, making the impact of an early harbor vote visible years later.',
-      },
-      {
-        heading: 'Less reading, more debate',
-        body: 'In playtests, people struggled to tell event types apart. Across six card layouts we shortened the summaries, gave each event type a distinct color and cut cards from slower rounds. Jin led card content and production.',
-      },
-    ],
-    links: [
-      { label: 'Open companion app', href: 'https://ocean-board-game.vercel.app/' },
-      { label: 'Watch how to play', href: 'https://www.youtube.com/watch?v=liMMEkX0Dlg' },
-    ],
-  },
-  {
     id: 'realityeater',
     title: 'REALITYEATER',
     year: '2025',
@@ -134,6 +105,30 @@ export const projects: Project[] = [
     ],
   },
   {
+    id: 'monolith',
+    title: 'The Drowned Monolith',
+    year: '2025',
+    category: 'Environment design',
+    type: 'Games',
+    role: 'Environment designer & level artist',
+    tools: ['Unreal Engine 5', 'Rhino 8', 'Grasshopper', 'Photoshop'],
+    intro:
+      'A tomb rises out of a flooded ravine. Its stonework takes a cue from the way cells grow and die in Conway’s Game of Life.',
+    sections: [
+      {
+        heading: 'A rule for the ruin',
+        body: 'I used Grasshopper to generate an interlocking lattice in Rhino. Changing the angles and spacing gave me several versions of a monument that looks as if it grew upward in fits and starts.',
+      },
+      {
+        heading: 'Finding the tomb',
+        body: 'I built the approach in Unreal, keeping the camera low to the water. A strip of sky catches the upper edges of the lattice while the base disappears into darker stone, moss and reflections.',
+      },
+    ],
+    links: [
+      { label: 'Watch the environment film', href: 'https://www.youtube.com/watch?v=hqiESOiOgnM' },
+    ],
+  },
+  {
     id: 'tinyescape',
     title: 'Tiny Escape',
     year: '2026',
@@ -154,6 +149,35 @@ export const projects: Project[] = [
       },
     ],
     links: [{ label: 'Watch gameplay', href: 'https://www.youtube.com/watch?v=bOls1XBLLjY' }],
+  },
+  {
+    id: 'tidebound',
+    title: 'Tide Bound',
+    year: '2025',
+    category: 'Tabletop strategy',
+    type: 'Games',
+    role: 'Systems, interaction & visual design',
+    tools: ['Figma', 'Illustrator', 'Laser cutting', 'JavaScript'],
+    intro:
+      'Four to six players share one stretch of coastline. Can a fisher, a scientist and a business owner agree on what to build there over the next ten years?',
+    sections: [
+      {
+        heading: 'A local question',
+        body: 'On a visit to a Rhode Island marine research center, I saw a sensor designed to track whales. It made me think about how many different people have a stake in the same water. Jin Gu and I made a game set in a fictional city modeled on Providence.',
+      },
+      {
+        heading: 'One decision a year',
+        body: 'I designed the map, building tokens and companion interface. Players debate a policy at the table and place the consequences on the map. A tablet tracks industry and ecology across ten rounds, making the impact of an early harbor vote visible years later.',
+      },
+      {
+        heading: 'Less reading, more debate',
+        body: 'In playtests, people struggled to tell event types apart. Across six card layouts we shortened the summaries, gave each event type a distinct color and cut cards from slower rounds. Jin led card content and production.',
+      },
+    ],
+    links: [
+      { label: 'Open companion app', href: 'https://ocean-board-game.vercel.app/' },
+      { label: 'Watch how to play', href: 'https://www.youtube.com/watch?v=liMMEkX0Dlg' },
+    ],
   },
   {
     id: 'pleaseactnormal',
@@ -197,30 +221,6 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: 'monolith',
-    title: 'The Drowned Monolith',
-    year: '2025',
-    category: 'Environment design',
-    type: 'Games',
-    role: 'Environment designer & level artist',
-    tools: ['Unreal Engine 5', 'Rhino 8', 'Grasshopper', 'Photoshop'],
-    intro:
-      'A tomb rises out of a flooded ravine. Its stonework takes a cue from the way cells grow and die in Conway’s Game of Life.',
-    sections: [
-      {
-        heading: 'A rule for the ruin',
-        body: 'I used Grasshopper to generate an interlocking lattice in Rhino. Changing the angles and spacing gave me several versions of a monument that looks as if it grew upward in fits and starts.',
-      },
-      {
-        heading: 'Finding the tomb',
-        body: 'I built the approach in Unreal, keeping the camera low to the water. A strip of sky catches the upper edges of the lattice while the base disappears into darker stone, moss and reflections.',
-      },
-    ],
-    links: [
-      { label: 'Watch the environment film', href: 'https://www.youtube.com/watch?v=hqiESOiOgnM' },
-    ],
-  },
-  {
     id: 'shmupformer',
     title: 'Shmupformer',
     year: '2025',
@@ -241,6 +241,54 @@ export const projects: Project[] = [
       },
     ],
     links: [{ label: 'Watch gameplay', href: 'https://finntang.github.io/CSP.mp4' }],
+  },
+  {
+    id: 'familyboard',
+    title: 'FamilyBoard',
+    year: '2024–2026',
+    category: 'Product design',
+    type: 'Interactive',
+    role: 'Research, UI design & development',
+    tools: ['Figma', 'HTML', 'CSS', 'JavaScript'],
+    intro:
+      'When I wake up in Providence, my mom is getting ready for bed in Ningbo. I designed FamilyBoard so we can share the small things that would otherwise have to wait for a call.',
+    sections: [
+      {
+        heading: 'Two clocks',
+        body: 'I interviewed my mom about what she wanted to know when we were apart. I put our local times and weather side by side, so we could each see what kind of day the other was having before sending a message.',
+      },
+      {
+        heading: 'From two boards to one conversation',
+        body: 'The first prototype paired two message boards with a space to draw. Over four weeks I added shared photos, a reading list with progress updates and a place to save wishes. In the redesign, messages and drawings share one conversation. Switch between Finn and Mom to try both sides in English or Chinese. The demo saves changes in this browser only.',
+      },
+    ],
+    links: [
+      { label: 'Try FamilyBoard', href: 'familyboard/index.html' },
+      { label: 'Original site', href: 'https://finntang.github.io/FamilyBorad-Finn-Mom/' },
+      { label: 'Original demo', href: 'https://finntang.github.io/Finnmom.mp4' },
+    ],
+  },
+  {
+    id: 'fate',
+    title: 'FateRISD: Final Bubble',
+    year: '2025',
+    category: 'Visual novel',
+    type: 'Games',
+    role: 'Game direction & UI design',
+    tools: ['Ren’Py', 'Clip Studio Paint', 'Photoshop', 'Git'],
+    intro:
+      'Fourteen characters fight a Holy Grail War across art school. In this campus parody, your dialogue choices decide which classmates survive.',
+    sections: [
+      {
+        heading: 'Casting the campus',
+        body: 'For the 2025 Global Game Jam, our team recast people we knew at RISD as Masters and Servants. A familiar studio becomes a battlefield and an ordinary classmate gets a spectacular attack.',
+      },
+      {
+        heading: 'A branching story in 48 hours',
+        body: 'I directed the game and designed the interface for conversations, battles and branching decisions. Hui Tu wrote the script and Liu Hanyu created the illustrations with Midjourney. We built the browser version in Ren’Py.',
+      },
+    ],
+    links: [{ label: 'Play in browser', href: 'https://finntang2004.itch.io/faterisdfinal' }],
   },
   {
     id: 'float',
@@ -285,53 +333,6 @@ export const projects: Project[] = [
       },
     ],
     links: [],
-  },
-  {
-    id: 'fate',
-    title: 'FateRISD: Final Bubble',
-    year: '2025',
-    category: 'Visual novel',
-    type: 'Games',
-    role: 'Game direction & UI design',
-    tools: ['Ren’Py', 'Clip Studio Paint', 'Photoshop', 'Git'],
-    intro:
-      'Fourteen characters fight a Holy Grail War across art school. In this campus parody, your dialogue choices decide which classmates survive.',
-    sections: [
-      {
-        heading: 'Casting the campus',
-        body: 'For the 2025 Global Game Jam, our team recast people we knew at RISD as Masters and Servants. A familiar studio becomes a battlefield and an ordinary classmate gets a spectacular attack.',
-      },
-      {
-        heading: 'A branching story in 48 hours',
-        body: 'I directed the game and designed the interface for conversations, battles and branching decisions. Hui Tu wrote the script and Liu Hanyu created the illustrations with Midjourney. We built the browser version in Ren’Py.',
-      },
-    ],
-    links: [{ label: 'Play in browser', href: 'https://finntang2004.itch.io/faterisdfinal' }],
-  },
-  {
-    id: 'familyboard',
-    title: 'FamilyBoard',
-    year: '2024',
-    category: 'Web design',
-    type: 'Interactive',
-    role: 'Research, UI design & development',
-    tools: ['Figma', 'HTML', 'CSS', 'JavaScript'],
-    intro:
-      'I made a website for my mom. When it’s morning for one of us and night for the other, we can still leave small traces of our day.',
-    sections: [
-      {
-        heading: 'Two clocks',
-        body: 'I interviewed my mom about what she wanted to know when we were apart. I put our local times and weather side by side, so we could each see what kind of day the other was having before sending a message.',
-      },
-      {
-        heading: 'Small rituals',
-        body: 'The first prototype paired two message boards with a space to draw. Over four weeks I added shared photos, a reading list with progress updates and a place to save wishes. I labeled the navigation in Chinese and English.',
-      },
-    ],
-    links: [
-      { label: 'Open FamilyBoard', href: 'https://finntang.github.io/FamilyBorad-Finn-Mom/' },
-      { label: 'Watch the demo', href: 'https://finntang.github.io/Finnmom.mp4' },
-    ],
   },
   {
     id: 'venom',

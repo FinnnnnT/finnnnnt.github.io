@@ -126,6 +126,9 @@ export function ambientShadow(
   parent.add(mesh)
 }
 
+const labels = ['#e7d4af', '#f39d44', '#d3c3aa', '#8eb2b2', '#dd7c62', '#dac9a1']
+export const tapes = projects.slice(0, labels.length)
+export const tapeY = (i: number) => 91 + 31 * (tapes.length - i - 1)
 export function cartridges(scene: T.Scene) {
   const ink = standard(0x201e1a, 0.59),
     edge = standard(0x494540, 0.56)
@@ -134,22 +137,22 @@ export function cartridges(scene: T.Scene) {
   rack.position.set(-455, 0, -51)
   block(rack, standard(0x483c2f, 0.88), 208, 72, 181, 6, 0, 36, 0)
   const cassettes = []
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < tapes.length; i++) {
     const tape = new T.Group()
-    tape.position.set(-455, 215 - 31 * i, -41)
+    tape.position.set(-455, tapeY(i), -41)
     scene.add(tape)
     block(tape, ink, 170, 27, 150, 4.5, 0, 0, 0)
     block(tape, edge, 160, 1.3, 149, 0, 0, 7, 1)
     block(tape, edge, 126, 23, 1, 0, 0, -1, 75)
     const map = paint(512, 84, (c) => {
-      c.fillStyle = ['#e7d4af', '#f39d44', '#d3c3aa', '#dac9a1', '#dd7c62'][i]
+      c.fillStyle = labels[i]
       c.fillRect(0, 0, 512, 84)
       c.fillStyle = '#26221d'
       c.font = 'bold 58px Arial'
       c.fillText('0' + (i + 1), 12, 63)
       c.fillRect(93, 9, 3, 66)
       c.font = 'bold 31px Arial'
-      c.fillText(projects[i].title.toUpperCase(), 113, 40, 350)
+      c.fillText(tapes[i].title.toUpperCase(), 113, 40, 350)
       for (let j = 0; j < 37; j++) c.fillRect(114 + j * 9, 54, 1 + (j % 4), 12)
     })
     const label = new T.Mesh(

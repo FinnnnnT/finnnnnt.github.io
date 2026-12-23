@@ -38,9 +38,9 @@ try {
   }
   await p.mouse.click(970, 620)
   await p.waitForTimeout(700)
-  await p.mouse.move(260, 697)
+  await p.mouse.move(260, 667)
   assert.equal(await p.locator('.world').getAttribute('data-hover'), 'tape4')
-  await p.mouse.click(260, 697)
+  await p.mouse.click(260, 667)
   await shot('tape', 759)
   await p.waitForSelector('.reel-copy h1[data-name=tinyescape]')
   await shot('inserted', 1280)
@@ -82,8 +82,8 @@ try {
     if (url.includes('tinyescape') || url.includes('pleaseactnormal') || url.includes('nasa'))
       await shot(url.split('/').at(-1) + '-case')
   }
-  assert.equal(images, 109)
-  console.log('15 projects, 109 gallery images')
+  assert.equal(images, 113)
+  console.log('15 projects, 113 gallery images')
   await p.setViewportSize({ width: 375, height: 667 })
   await p.goto(base + '#studio')
   await p.waitForSelector('.world[data-ready=true]')

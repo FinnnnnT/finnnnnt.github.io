@@ -1,52 +1,41 @@
 import * as T from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { backdrop, contactShadow, lightTent } from './products/Studio'
 import { createProduct } from './Products'
 
 // A studio photo booth rendered directly into the CRT, sharing its WebGL context.
 export function turntable(renderer: T.WebGLRenderer, id: string, preview: boolean) {
-  const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(32, 4 / 3, 0.05, 40)
-  const subject = new T.Group()
-  subject.add(createProduct(id))
-  scene.add(subject)
-  camera.position.z = 3.94
-  const room = new RoomEnvironment()
-  const pmrem = new T.PMREMGenerator(renderer)
-  const env = pmrem.fromScene(room, 0.02)
-  room.dispose()
-  pmrem.dispose()
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(21, 4 / 3, 0.1, 12)
+  let dirty = true
+  const subject = createProduct(id, () => {
+    dirty = true
+  })
+  const wood = id === 'float' || id === 'birdhouse'
+  const elevation = id === 'nasa' ? 0.53 : id === 'float' ? 0.29 : id === 'venom' ? 0.16 : 0.23
+  const shadow = contactShadow(subject)
+  scene.add(subject, shadow.ground, backdrop(wood))
+  const env = lightTent(renderer)
   scene.environment = env.texture
-  scene.environmentIntensity = id === 'nasa' ? 1.3 : 0.8
-  const softbox = (color: number, intensity: number, x: number, y: number, z: number) => {
-    const l = new T.DirectionalLight(color, intensity)
-    l.position.set(x, y, z)
-    scene.add(l)
-  }
-  softbox(0xffedd9, 1.85, -4, 4, 3)
-  softbox(0xd0e1ff, 2.35, 3, 3, -3)
-  softbox(0xffe4b8, 0.65, 5, -2, 2)
-  const paper = new T.Mesh(
-    new T.PlaneGeometry(15, 10),
-    new T.ShaderMaterial({
-      uniforms: {
-        offset: { value: id === 'float' ? 0.245 : 0.39 },
-        warm: { value: id === 'float' || id === 'birdhouse' ? 1 : 0 },
-      },
-      vertexShader: `varying vec2 uvPaper;void main(){uvPaper=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 uvPaper;uniform float warm,offset;
-   void main(){
-    vec2 p=(uvPaper-.5)*vec2(3.,2.);
-    float halo=exp(-3.6*dot(p-vec2(-.10,.14),p-vec2(-.10,.14)));
-    vec3 c=mix(vec3(.021,.024,.028),vec3(.034,.03,.026),warm);
-    c+=halo*mix(vec3(.11,.117,.138),vec3(.095,.082,.067),warm);
-    c*=1.-.83*exp(-pow(abs(p.x*3.8),2.)-pow(abs((p.y+offset)*26.),2.));
-    gl_FragColor=vec4(c,1.);
-    #include <colorspace_fragment>
-   }`,
-    }),
-  )
-  paper.position.z = -5
-  scene.add(paper)
+  scene.environmentIntensity = wood ? 0.96 : 1.43
+  const key = new T.DirectionalLight(0xfff1df, wood ? 2.16 : 1.55)
+  key.position.set(-3.8, 5, 3.1)
+  key.castShadow = true
+  key.shadow.mapSize.set(1024, 1024)
+  Object.assign(key.shadow.camera, {
+    left: -1.06,
+    right: 1.06,
+    top: 1.06,
+    bottom: -1.06,
+    near: 4,
+    far: 10,
+  })
+  key.shadow.camera.updateProjectionMatrix()
+  key.shadow.normalBias = 0.003
+  key.shadow.bias = -0.00016
+  key.shadow.radius = 4.5
+  const rim = new T.DirectionalLight(0xd5e4ff, wood ? 0.64 : 1.84)
+  rim.position.set(4, 2.8, -4)
+  scene.add(key, rim)
   const width = window.innerWidth < 800 ? 768 : 1152
   const target = preview
     ? new T.WebGLRenderTarget(width, width * 0.75, {
@@ -57,7 +46,6 @@ export function turntable(renderer: T.WebGLRenderer, id: string, preview: boolea
   let yaw = 0,
     pitch = 0,
     stopped = false,
-    dirty = true,
     last = 0
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const drag = (x: number, y: number) => {
@@ -67,30 +55,51 @@ export function turntable(renderer: T.WebGLRenderer, id: string, preview: boolea
     dirty = true
   }
   const reset = () => {
-    yaw = pitch = 0
+    yaw = pitch = last = 0
     stopped = false
     dirty = true
   }
   const render = (now: number, force = false) => {
+    const { width: w, height: h } = target ?? renderer.domElement
+    if (!w || !h) return
     if (!force && !dirty && (still || stopped || now - last < 42)) return
     if (!still && !stopped && last) yaw += Math.min(100, now - last) * 0.00016
     dirty = false
     last = now
-    subject.rotation.set(pitch, yaw, 0, 'YXZ')
-    const old = renderer.getRenderTarget(),
-      clear = renderer.autoClear,
-      shadows = renderer.shadowMap.enabled
-    renderer.shadowMap.enabled = false
-    renderer.autoClear = true
-    renderer.setRenderTarget(target)
-    renderer.render(scene, camera)
-    renderer.setRenderTarget(old)
-    renderer.autoClear = clear
-    renderer.shadowMap.enabled = shadows
+    subject.rotation.y = yaw
+    // Orbit vertically instead of tipping the plinth and its loose fruit.
+    const angle = pitch + elevation
+    camera.rotation.x = -angle
+    camera.position.set(0, Math.sin(angle), Math.cos(angle)).multiplyScalar(5.85)
+    const { shadowMap } = renderer
+    const { enabled, type, needsUpdate } = shadowMap
+    const old = renderer.getRenderTarget()
+    const clear = renderer.autoClear
+    try {
+      renderer.autoClear = true
+      shadowMap.enabled = false
+      shadow.update(renderer, yaw)
+      shadowMap.enabled = true
+      shadowMap.needsUpdate = true
+      shadowMap.type = T.PCFShadowMap
+      camera.aspect = w / h
+      const zoom = id === 'float' ? 1.22 : id === 'nasa' ? 1.19 : 1
+      camera.zoom = Math.min(1, camera.aspect / zoom) * (1 + (zoom - 1) * Math.cos(angle) ** 4)
+      if (id === 'nasa') camera.setViewOffset(w, h, 0, -0.128 * h * Math.cos(angle), w, h)
+      else camera.updateProjectionMatrix()
+      renderer.setRenderTarget(target)
+      renderer.render(scene, camera)
+    } finally {
+      renderer.setRenderTarget(old)
+      renderer.autoClear = clear
+      Object.assign(shadowMap, { enabled, type, needsUpdate })
+    }
   }
   const dispose = () => {
     target?.dispose()
     env.dispose()
+    shadow.dispose()
+    key.shadow.dispose()
     const textures = new Set<T.Texture>()
     scene.traverse((o) => {
       if (!(o instanceof T.Mesh)) return

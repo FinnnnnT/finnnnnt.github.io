@@ -110,6 +110,10 @@ export const captions: Record<string, string[]> = {
     'Sunlight falls through the arched roof of the empty hall.',
   ],
   familyboard: [
+    'The redesigned home screen pairs local time in each city with notes and reminders.',
+    'Photos have a place for reactions and replies.',
+    'The reading shelf keeps a separate bookmark for each reader.',
+    'A wish can become a plan with a date and a category.',
     'The FamilyBoard dedication to Mom over a misty mountain landscape.',
     'First-week sketches and wireframes for organizing family messages.',
     'Second-week prototypes test simple forms and reminders.',

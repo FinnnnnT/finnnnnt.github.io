@@ -1,3 +1,4 @@
+import { FamilyPhones } from './FamilyPhones'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -37,7 +38,7 @@ const edits: Record<string, [string, number[]]> = {
   float: ['In the woodshop', [2, 1, 2]],
   birdhouse: ['Making the modules', [1, 2, 1, 2, 1]],
   fate: ['Characters and scenes', [1, 2, 1, 2, 1]],
-  familyboard: ['From notes to screens', [1, 2, 2, 2, 1, 1]],
+  familyboard: ['Design & development', [1, 2, 1, 1, 2, 2, 2, 1, 1]],
   venom: ['Form and finish', [1, 2, 1, 3]],
   gate: ['Selected spreads', [2, 1, 2, 1]],
 }
@@ -362,6 +363,7 @@ export function CaseStudy({
   const [play, setPlay] = useState(!reduce())
   const [interactive, inspect] = useState(false)
   const [watch, showVideo] = useState(false)
+  const family = p.id === 'familyboard'
   const model = models.includes(p.id),
     jam = p.id === 'tinyescape'
   const aspect = interactive ? 4 / 3 : clips.includes(p.id) || jam ? 16 / 9 : proportions[p.id].at(-1)
@@ -466,6 +468,18 @@ export function CaseStudy({
               <Suspense fallback={<Film p={p} play={false} />}>
                 <ProductViewer id={p.id} close={() => inspect(false)} />
               </Suspense>
+            ) : family ? (
+              <video
+                className="family-film"
+                controls
+                playsInline
+                preload="metadata"
+                poster={poster(p.id)}
+                aria-label="FamilyBoard — a film about staying close across time zones"
+                src="work/familyboard/intro.mp4"
+              >
+                <track kind="captions" src="work/familyboard/en.vtt" srcLang="en" label="English" />
+              </video>
             ) : watch ? (
               <iframe
                 title="Tiny Escape gameplay"
@@ -477,16 +491,21 @@ export function CaseStudy({
             ) : (
               <Film p={p} play={play} />
             )}
+            {watch && (
+              <button className="textlink return-clip mono" onClick={() => showVideo(false)}>
+                Back to preview
+              </button>
+            )}
             {jam && !watch && (
               <button
                 className="jam-play"
                 onClick={() => showVideo(true)}
                 aria-label="Play Tiny Escape gameplay"
               >
-                <Play fill="currentColor" size={24} />
+                <Play fill="currentColor" size={17} /> Full film
               </button>
             )}
-            {clips.includes(p.id) && (
+            {clips.includes(p.id) && !family && !watch && (
               <button
                 className="circle"
                 aria-label={play ? 'Pause preview' : 'Play preview'}
@@ -506,6 +525,7 @@ export function CaseStudy({
             </section>
           ))}
         </div>
+        {family && <FamilyPhones />}
         {media[p.id].gallery.length > 0 && <Plates p={p} show={show} />}
         {collection.length > 1 && (
           <a className="next" href={detailLink(next)}>

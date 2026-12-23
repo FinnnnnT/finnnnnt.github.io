@@ -71,7 +71,11 @@ try {
       await click(gameLink)
       await page.waitForSelector('.cabinet canvas')
       await capture('arcade')
+      await page.keyboard.press('1')
+      await page.waitForSelector('.ft-arcade[data-game=liftwell]')
       await page.keyboard.press('Space')
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('.ft-arcade[data-game=menu]')
       await page.keyboard.press('Escape')
       await page.waitForSelector('.studio[data-ready=true]')
     }

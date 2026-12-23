@@ -1,0 +1,88 @@
+@media (pointer: fine) {
+  :root {
+    --point: url('/point.svg') 10 2, pointer;
+    cursor:
+      url('/arrow.svg') 2 2,
+      auto;
+  }
+  a,
+  button,
+  select,
+  [role='button'],
+  .world.arcade canvas,
+  .world.featured:not([data-product]) canvas {
+    cursor: var(--point) !important;
+  }
+  input,
+  textarea {
+    cursor: text;
+  }
+}
+.world.arcade :is(.world-pin, .object-note, .access) {
+  display: none;
+}
+.mode-arcade .still-scene {
+  display: none !important;
+}
+.mode-arcade:has(.world[data-ready='true']) .game-wrap {
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+.mode-arcade:has(.world[data-ready='true']) .cabinet {
+  position: fixed;
+  top: 0;
+  left: -2000px;
+  width: 960px;
+  height: 720px;
+  opacity: 0;
+  pointer-events: none;
+}
+.mode-arcade:has(.world[data-ready='true']) .game-head {
+  position: absolute;
+  width: auto;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: calc(5svh - 16px);
+  text-shadow: 0 1px 5px black;
+  height: 34px;
+  justify-content: flex-start;
+  gap: 26px;
+}
+.mode-arcade .game-head button,
+.mode-arcade .game-head a {
+  pointer-events: auto;
+  min-height: 40px;
+}
+.mode-arcade .game-head:last-child span,
+.mode-arcade:has(.world[data-ready='true']) .game-head:first-child span,
+.game-wrap:not(:has([data-game='liftwell'])) .game-head:last-child a {
+  display: none;
+}
+.mode-arcade:has(.world[data-ready='true']) .game-head:last-child {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+@media (max-width: 780px), (orientation: portrait) {
+  .mode-arcade .utilities {
+    justify-content: flex-end;
+  }
+  .mode-arcade:has(.world[data-ready='true']) .game-head {
+    bottom: calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .mode-arcade:has(.world[data-ready='true']) .game-head:last-child {
+    bottom: calc(env(safe-area-inset-bottom) + 50px);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .mode-arcade .topbar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-wrap {
+    animation: none;
+  }
+}

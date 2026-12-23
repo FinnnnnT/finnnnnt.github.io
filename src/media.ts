@@ -20,7 +20,13 @@ export const media: Record<string, { cover: string; gallery: string[] }> = {
   float: project('float', 5),
   birdhouse: project('birdhouse', 7),
   fate: project('fate', 7),
-  familyboard: project('familyboard', 9),
+  familyboard: {
+    cover: 'loops/familyboard.webp',
+    gallery: [
+      ...['today', 'photos', 'books', 'wishes'].map((name) => 'work/familyboard/' + name + '.webp'),
+      ...project('familyboard', 9).gallery,
+    ],
+  },
   venom: project('venom', 7),
   gate: project('gate', 6),
 }
@@ -31,7 +37,16 @@ export const personal = {
   boxing: 'work/about/boxing.webp',
 }
 
-export const clips = ['liftwell', 'zhulong', 'tidebound', 'realityeater', 'monolith', 'shmupformer']
+export const clips = [
+  'liftwell',
+  'zhulong',
+  'tidebound',
+  'realityeater',
+  'monolith',
+  'shmupformer',
+  'tinyescape',
+  'familyboard',
+]
 export const poster = (id: string) => (clips.includes(id) ? 'loops/' + id + '.webp' : media[id].cover)
 
 export const models = ['nasa', 'float', 'birdhouse', 'venom']

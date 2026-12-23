@@ -144,7 +144,6 @@ nav a,
 .archive-link,
 .textlink,
 .button,
-.time,
 .explore,
 .sound,
 .full,
@@ -193,21 +192,6 @@ nav a[aria-current] {
   gap: 23px;
   font-size: 11px;
   text-shadow: 0 1px 6px #000;
-}
-.utilities .time {
-  margin-right: auto;
-  gap: 11px;
-}
-.time time {
-  color: #d1cec3;
-  font-variant-numeric: tabular-nums;
-}
-.status-dot {
-  background: var(--amber);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: 0 0 10px #ff731d88;
 }
 .explore {
   position: absolute;
@@ -590,7 +574,6 @@ nav a[aria-current] {
     height: 64px;
     gap: 13px;
   }
-  .time,
   .full {
     display: none;
   }
@@ -616,7 +599,6 @@ nav a[aria-current] {
   .mode-arcade .utilities {
     justify-content: center;
   }
-  .time,
   .explore .scroll-prompt,
   .utilities .full {
     display: none;
@@ -758,7 +740,6 @@ nav a[aria-current] {
 }
 .world {
   opacity: 0;
-  transition: opacity 0.35s;
 }
 .world[data-ready='true'] {
   opacity: 1;
@@ -787,8 +768,19 @@ nav a[aria-current] {
   pointer-events: none;
 }
 .still-scene {
+  display: none;
+}
+.world[data-failed='true'] + .still-scene {
   display: block;
-  background: url('/studio.webp') center/cover;
+}
+.world[data-still='day'] + .still-scene {
+  --still: url('/surface/day.webp');
+}
+.world[data-still='dusk'] + .still-scene {
+  --still: url('/surface/dusk.webp');
+}
+.still-scene {
+  background: var(--still, url('/studio.webp')) center/cover;
   z-index: 0;
 }
 .mode-featured .still-scene {

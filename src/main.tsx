@@ -17,6 +17,7 @@ import { audio, beep } from './sound'
 import { Profile } from './Profile'
 import { Archive, CaseStudy, Contact, Film, number, usePopState } from './Pages'
 import './style.css'
+import './console.css'
 
 const World = lazy(() => import('./World'))
 const Cabinet = lazy(() => import('./Arcade').then((mod) => ({ default: mod.Arcade })))
@@ -27,7 +28,8 @@ const to = (view: string) => {
 }
 const route = () => location.hash.slice(1) || 'studio'
 function Header({ view }: { view: string }) {
-  const active = view === 'project' || view === 'featured' ? 'work' : view === 'arcade' ? 'studio' : view
+  const active =
+    view === 'project' || view === 'featured' ? 'work' : view === 'arcade' ? 'studio' : view
   return (
     <header
       className="topbar"
@@ -65,13 +67,10 @@ function Header({ view }: { view: string }) {
 function Utilities({ home }: { home: boolean }) {
   const [sound, setSound] = useState(false),
     [max, setMax] = useState(false)
-  const [time, setTime] = useState(new Date())
   useEffect(() => {
     const full = () => setMax(!!document.fullscreenElement)
-    const timer = setInterval(() => setTime(new Date()), 1000)
     document.addEventListener('fullscreenchange', full)
     return () => {
-      clearInterval(timer)
       document.removeEventListener('fullscreenchange', full)
     }
   }, [])
@@ -79,12 +78,8 @@ function Utilities({ home }: { home: boolean }) {
     <div className="utilities mono">
       {home && (
         <>
-          <span className="time">
-            <span className="status-dot" />
-            Local time <time>{time.toLocaleTimeString('en-GB')}</time>
-          </span>
           <a className="compact-game" href="#arcade">
-            <Gamepad2 size={19} /> Play game
+            <Gamepad2 size={19} /> Arcade
           </a>
           <a
             className="explore"
@@ -185,11 +180,9 @@ function Studio({
   return (
     <section className="workstation">
       <h1 className="sr">Finn Tang — Game &amp; Industrial Designer</h1>
-      {view !== 'arcade' && (
-        <Suspense>
-          <World view={view} selection={selection} select={select} />
-        </Suspense>
-      )}
+      <Suspense>
+        <World view={view} selection={selection} select={select} />
+      </Suspense>
       <a
         className="still-scene"
         aria-label="Explore selected work"
@@ -265,7 +258,7 @@ function Game() {
   return (
     <section className="game-wrap">
       <div className="game-head">
-        <span className="mono">Arcade / 01</span>
+        <span className="mono">FT Arcade</span>
         <button className="textlink mono" onClick={() => to('studio')}>
           Exit game <X size={17} />
         </button>
@@ -276,7 +269,7 @@ function Game() {
         </Suspense>
       </div>
       <div className="game-head">
-        <span className="mono">Tap / Space to jump</span>
+        <span className="mono">Esc &nbsp; / &nbsp; Back</span>
         <a href="#project/liftwell" className="textlink mono">
           About Liftwell <ArrowUpRight size={14} />
         </a>
@@ -298,6 +291,33 @@ function App() {
       ? page
       : 'studio'
   const room = ['studio', 'featured', 'arcade'].includes(view)
+  useLayoutEffect(() => {
+    const boot = document.getElementById('boot')
+    if (!boot) return
+    const finish = () => {
+      if (boot.isConnected) {
+        boot.querySelector('#post')!.textContent = 'READY'
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (reduced) return boot.remove()
+        setTimeout(
+          () => {
+            boot.classList.add('done')
+            setTimeout(() => boot.remove(), 400)
+          },
+          Math.max(0, 980 - performance.now()),
+        )
+      }
+    }
+    const skip = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter') boot.remove()
+    }
+    window.addEventListener('keydown', skip)
+    window.addEventListener('studio-ready', finish, { once: true })
+    return () => {
+      window.removeEventListener('keydown', skip)
+      window.removeEventListener('studio-ready', finish)
+    }
+  }, [])
   const archive = usePopState()
   const feed = usePopState()
   const [phone, setPhone] = useState(compact.matches)
@@ -326,7 +346,7 @@ function App() {
               featured: 'Selected work',
               about: 'About',
               contact: 'Contact',
-              arcade: 'Liftwell Ascent',
+              arcade: 'FT Arcade',
             }[view] ?? '') + ' — ') + 'Finn Tang'
     const change = () => {
       const dest = route()

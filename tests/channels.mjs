@@ -16,7 +16,7 @@ try {
   await p.waitForTimeout(1100)
   await p.screenshot({ path: '.cache/cartridge.jpg' })
   await p.mouse.click(260, 636)
-  await p.waitForSelector('.reel h1:has-text("Tide Bound")')
+  await p.waitForSelector('.reel h1:has-text("The Drowned Monolith")')
   for (const [width, height] of [
     [1440, 900],
     [1280, 720],

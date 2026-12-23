@@ -1,0 +1,126 @@
+.pocket {
+  background: radial-gradient(ellipse at top, #fafcfd, #eef4f5 54%, #dde6eb);
+  color: #193748;
+  margin-bottom: clamp(36px, 5vw, 95px);
+}
+.phones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  padding: 5% 4% 3.5%;
+  margin: auto;
+  max-width: 1470px;
+}
+.phones a {
+  width: 26%;
+  display: block;
+  text-align: center;
+}
+.phones a:first-child {
+  width: 28%;
+}
+.phones a:nth-child(2) {
+  order: -1;
+}
+.phones a > span {
+  padding: clamp(18px, 2.2vw, 34px) 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(14px, 1.1vw, 20px);
+  font-weight: 650;
+}
+.phones a:hover {
+  color: #087560;
+}
+.device {
+  position: relative;
+  padding: 1.05%;
+  background: linear-gradient(
+    122deg,
+    #505453 0%,
+    #f3f6f4 8%,
+    #8f958e 17%,
+    #41403d 39%,
+    #c3c3bd 60%,
+    #fcfffa 70%,
+    #777e80 92%
+  );
+  box-shadow:
+    0 0 0 1px #696861,
+    0 1px 2px 2px #0003,
+    2px 8px 10px -5px #0a122831,
+    3px 20px 27px -10px #1b2c3c35;
+  border-radius: 14.6% / 6.75%;
+  transition: transform 0.32s ease;
+}
+.device > div {
+  background: #fff;
+  overflow: hidden;
+  border-radius: 14.1% / 6.45%;
+  border: solid #0b0b0d;
+  border-width: clamp(4px, 0.59vw, 10px);
+}
+.device:after,
+.device:before {
+  content: '';
+  position: absolute;
+  background: linear-gradient(#727674, #bcbebb 7%, #838584 96%, #424542);
+  height: 8%;
+  width: 0.96%;
+  border-radius: 2px;
+  top: 28%;
+  left: -1%;
+}
+.device:after {
+  left: auto;
+  right: -1%;
+  top: 32%;
+  height: 12%;
+}
+.device img,
+.device-status {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #101315;
+}
+.device-home {
+  padding: 2.4% 0 2%;
+}
+.device-home:after {
+  content: '';
+  display: block;
+  width: 33%;
+  margin: auto;
+  background: #0c0c0c;
+  aspect-ratio: 26;
+  border-radius: 10px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .phones a:hover .device {
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 740px) {
+  .phones {
+    padding: 29px 13% 24px;
+    gap: 10%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    justify-content: flex-start;
+  }
+  .phones a,
+  .phones a:first-child {
+    flex: 0 0 min(100%, 310px);
+    scroll-snap-align: center;
+  }
+  .phones a:nth-child(2) {
+    order: 0;
+  }
+  .device > div {
+    border-width: 6px;
+  }
+}

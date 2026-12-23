@@ -302,6 +302,7 @@
 .case-cover .film video {
   object-fit: cover;
 }
+.case-cover .family-film,
 .case-cover iframe {
   width: 100%;
   height: 100%;
@@ -319,14 +320,23 @@
 }
 .jam-play {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 70px;
-  height: 70px;
-  background: #141412aa;
+  bottom: 16px;
+  left: 16px;
+  padding: 0 15px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: #141412bb;
   color: white;
-  border-radius: 50%;
+  border-radius: 30px;
   border: 1px solid #fff9;
+}
+.case-cover .return-clip {
+  position: absolute;
+  right: 0;
+  bottom: -35px;
+  height: 32px;
 }
 .jam-play:hover {
   background: var(--amber);

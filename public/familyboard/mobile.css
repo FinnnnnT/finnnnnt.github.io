@@ -1,0 +1,229 @@
+@media (max-width: 640px) {
+  :root {
+    --top: env(safe-area-inset-top, 0px);
+    --bottom: env(safe-area-inset-bottom, 0px);
+    --tabs: calc(68px + var(--bottom));
+    --head: calc(62px + var(--top));
+    --title: 66px;
+    --scene: clamp(136px, 18.7svh, 170px);
+    scroll-padding-bottom: calc(var(--tabs) + 12px);
+  }
+
+  body {
+    padding-bottom: var(--tabs);
+  }
+  #masthead .wrap {
+    min-height: var(--head);
+    padding: var(--top) 0 0;
+    gap: 4px;
+  }
+  .brand {
+    white-space: nowrap;
+  }
+  .profiles {
+    gap: 4px;
+  }
+  .profiles button[data-person] {
+    padding: 0 11px;
+    min-height: 34px;
+    font-size: 13px;
+  }
+  .profiles button[aria-pressed='true'] {
+    box-shadow: none;
+    background: var(--foam);
+    color: var(--pine);
+  }
+  .profiles .avatar {
+    display: none;
+  }
+  #locale {
+    padding: 0 4px;
+    min-width: 32px;
+    min-height: 36px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 8;
+    height: var(--tabs);
+    padding: 4px 3% var(--bottom);
+    border-top: 1px solid var(--line);
+    background: #fff;
+    gap: 0;
+  }
+  #masthead nav a {
+    flex: 1;
+    min-height: 58px;
+    flex-direction: column;
+    padding: 0;
+    font-size: 11px;
+    gap: 3px;
+    color: var(--muted);
+    background: transparent;
+  }
+  #masthead nav .icon {
+    display: block;
+    width: 23px;
+    height: 23px;
+  }
+  #masthead nav a[aria-current] {
+    color: var(--pine);
+  }
+  #masthead nav a[aria-current] .icon {
+    stroke-width: 2.3;
+    fill: var(--foam);
+  }
+
+  .heading {
+    margin: 0;
+    min-height: var(--title);
+    gap: 0;
+  }
+  .heading:not(:has(.date)) {
+    padding: 17px 0 12px;
+    gap: 7px;
+  }
+  .heading .row {
+    width: 100%;
+  }
+  .heading .row button {
+    flex: 1;
+  }
+
+  .city {
+    height: var(--scene);
+  }
+  .city > div {
+    padding-top: 12px;
+  }
+  .city > svg {
+    height: 66%;
+  }
+  .city:before {
+    background: linear-gradient(#fae2bb 46%, transparent 75%);
+  }
+  .city.night:before {
+    background: linear-gradient(#182e53 46%, transparent 75%);
+  }
+
+  /* Align the message composer with the visible space above the tab bar. */
+  .dash .chat {
+    height: clamp(
+      286px,
+      calc(100svh - var(--head) - var(--tabs) - var(--title) - var(--scene) - var(--gap) * 2 - 1px),
+      510px
+    );
+    padding: 14px;
+    gap: 10px;
+  }
+  .dash .thread {
+    flex: 1;
+    min-height: 0;
+    gap: 15px;
+    padding-bottom: 5px;
+  }
+  .msg > div {
+    max-width: 82%;
+  }
+  .msg button {
+    padding: 9px 12px;
+    text-wrap: balance;
+  }
+  .msg img {
+    width: 66px;
+    height: 58px;
+  }
+  .composer {
+    padding: 4px;
+    gap: 2px;
+    border-radius: 19px;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
+  #message {
+    height: 40px;
+  }
+  .composer button:not(.primary) {
+    min-width: 37px;
+    min-height: 40px;
+  }
+  #send {
+    border-radius: 15px;
+  }
+  #draw,
+  #remind,
+  .recent .link {
+    min-height: 34px;
+  }
+  #toast:not(:empty) {
+    bottom: calc(var(--tabs) + 16px);
+    width: max-content;
+    max-width: 86%;
+    text-align: center;
+  }
+  .books .meter {
+    padding-top: 5px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .books .meter span {
+    width: 2.45em;
+  }
+  .books .caption {
+    gap: 4px;
+  }
+  .caption strong {
+    line-height: 1.24;
+  }
+  .wishes em {
+    display: block;
+    color: var(--muted);
+    background: transparent;
+  }
+  .wishes button {
+    border-radius: 17px;
+  }
+  .wishes .caption {
+    min-width: 0;
+  }
+  dialog {
+    width: 93%;
+    padding: 18px 16px;
+  }
+  dialog .thread {
+    height: min(395px, 52dvh);
+  }
+  .detail .bar {
+    gap: 8px;
+  }
+  .detail .row {
+    gap: 7px;
+  }
+  .symbols span {
+    width: 36px;
+  }
+  #credits span {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+@media (max-width: 355px) {
+  .profiles button[data-person] {
+    padding: 0 6px;
+  }
+  .heading h1 {
+    font-size: 27px;
+  }
+  .msg img {
+    width: 55px;
+    height: 52px;
+  }
+  .wishes em {
+    padding: 0;
+  }
+}

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { timberStock } from './products/Finishes'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -34,7 +35,13 @@ class Parts {
     const root = new THREE.Group()
     for (const [mat, pieces] of this.groups) {
       const mesh = new THREE.Mesh(mergeGeometries(pieces), mat)
-      mesh.castShadow = mesh.receiveShadow = true
+      mesh.castShadow = !mat.transparent
+      mesh.receiveShadow = true
+      // Opaque silhouettes never need albedo in the shadow pass. Three shares
+      // the depth shader across projects, including the previous model's map.
+      mesh.onBeforeShadow = (_r, _s, _c, _light, _geo, depth) => {
+        if (depth instanceof THREE.MeshDepthMaterial) depth.map = null
+      }
       root.add(mesh)
       for (const g of pieces) g.dispose()
     }
@@ -115,8 +122,8 @@ function texture(n: number, paint: (x: number, y: number, i: number, rgba: Uint8
 }
 function fiber() {
   const weave = texture(256, (x, y, i, data) => {
-    const a = (x + y) * 8,
-      b = (x - y) * 8
+    const a = (x + y) * 12,
+      b = (x - y) * 12
     const over = (Math.floor(a) + Math.floor(b)) % 2 === 0
     const t = over ? a : b,
       u = over ? b : a
@@ -127,12 +134,12 @@ function fiber() {
     data[i + 2] = shade * 1.13
   })
   return new THREE.MeshPhysicalMaterial({
-    color: 0x595b5f,
+    color: 0x464950,
     map: weave,
     bumpMap: weave,
     bumpScale: 0.2,
     metalness: 0.74,
-    roughness: 0.255,
+    roughness: 0.22,
     clearcoat: 0.29,
     clearcoatRoughness: 0.18,
     side: THREE.DoubleSide,
@@ -178,10 +185,10 @@ function spoke() {
 function rover() {
   const model = new Parts()
   const carbon = fiber()
-  const alloy = finish(0xc3c5c8, 0.27, 0.82),
+  const alloy = finish(0xe7ecf5, 0.24, 0.8),
     edge = finish(0x74767b, 0.29, 0.82)
-  const tire = finish(0x26262a, 0.54, 0.04),
-    tread = finish(0x343438, 0.44, 0.07)
+  const tire = finish(0x1c1d1f, 0.35, 0.29),
+    tread = finish(0x343438, 0.28, 0.32)
   const steel = finish(0x28282d, 0.25, 0.74),
     hollow = finish(0x0b0d0f, 0.76)
   const rim: Pair[] = [
@@ -317,9 +324,9 @@ function rover() {
   model.add(
     alloy,
     lathe([
-      [0, -72],
-      [2.85, -72],
-      [3.25, -71.4],
+      [0, -98],
+      [2.85, -98],
+      [3.25, -97.4],
       [3.25, -30],
       [4.6, -27],
       [6.1, -26],
@@ -332,7 +339,7 @@ function rover() {
   for (let i = 0; i < 16; i++)
     model.add(
       edge,
-      new THREE.CylinderGeometry(0.24, 0.24, 42, 5).translate(3.15, -50.5, 0).rotateY((i * TAU) / 16),
+      new THREE.CylinderGeometry(0.24, 0.24, 68, 5).translate(3.15, -63.5, 0).rotateY((i * TAU) / 16),
     )
 
   // The opposite hub face carries a drilled brake disc, six swept arms and a caliper.
@@ -404,67 +411,64 @@ function rover() {
         .translate(0, -13, z),
     )
   const wheel = model.build()
-  wheel.rotation.set(0.72, 0.19, -0.22, 'ZXY')
+  wheel.rotation.y = 0.18
   return wheel
 }
 
-// Long pores, wavy growth rings and tighter latewood lines in a shared wood blank.
-function timber(dark: number, light: number, roughness = 0.49) {
-  const a = new THREE.Color(dark),
-    b = new THREE.Color(light)
-  let seed = 123
-  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  const grain = texture(384, (x, y, i, rgba) => {
-    const curl = sin(TAU * y) + 0.45 * sin(TAU * (y * 2 + x)) + 0.16 * sin(TAU * (y * 3 - x))
-    const phase = TAU * (x * 21 + 0.57 * curl + 0.24 * sin(TAU * x * 5) + 0.11 * sin(2 * TAU * (x - y)))
-    const late = pow(0.5 + 0.5 * sin(phase), 9)
-    const pores = sin(phase * 6 + sin(TAU * y) * 0.9) * (0.2 + 0.8 * rand())
-    const t = Math.min(
-      1,
-      Math.max(
-        0,
-        0.61 +
-          0.1 * sin(phase) +
-          0.085 * sin(phase * 2) +
-          0.09 * pores -
-          0.32 * late +
-          0.19 * (rand() - 0.5) +
-          0.095 * cos(TAU * x * 5 + 0.9 * curl),
-      ),
-    )
-    rgba[i] = 255 * (a.r + (b.r - a.r) * t)
-    rgba[i + 1] = 255 * (a.g + (b.g - a.g) * t)
-    rgba[i + 2] = 255 * (a.b + (b.b - a.b) * t)
-  })
-  return finish(0xffffff, roughness, 0, { map: grain, bumpMap: grain, bumpScale: 0.085 })
-}
-
 function fruitSkin(apple: boolean) {
-  let seed = 21
+  let seed = 47
+  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+  const random = Float32Array.from({ length: 256 * 256 }, rand)
+  const noise = (x: number, y: number) => {
+    const col = Math.floor(x),
+      row = Math.floor(y)
+    const sample = (i: number, j: number) => random[((row + j) & 255) * 256 + ((col + i) & 255)]
+    const u = x - col,
+      v = y - row
+    return (
+      (1 - v) * (sample(0, 0) * (1 - u) + sample(1, 0) * u) +
+      v * (sample(0, 1) * (1 - u) + sample(1, 1) * u)
+    )
+  }
   const skin = texture(256, (u, v, i, data) => {
-    const p = (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-    const red =
-      sin(TAU * (u * 8 + sin(8 * v) * 0.06)) * 0.3 +
-      cos(TAU * (u * 3 - v)) * 0.6 +
-      cos(TAU * u * 36) * 0.08
-    const stripe = Math.max(0, red) ** 1.5
-    const dapple = apple ? 0.81 + 0.18 * p : 0.63 + 0.36 * p
-    data[i] = dapple * (apple ? 135 + 90 * stripe : 245)
-    data[i + 1] = dapple * (apple ? 6 + 69 * stripe : 68 + 17 * sin(6 * v))
-    data[i + 2] = dapple * (apple ? 7 + 5 * stripe : 1)
+    const a = TAU * u,
+      b = TAU * v
+    const x = 128 + cos(a) * 30,
+      y = 128 + sin(a) * 30
+    const speck = random[i / 4]
+    const patches = noise(x * 0.13 + v * 0.5, y * 0.13 + v * 5)
+    const flecks = noise(x * 0.7 + 6 * v, y * 0.7 + 9 * v) - 0.5
+    if (apple) {
+      const bloom = smooth(v + 0.14 * sin(a * 4) + patches * 0.32, 0.76, 1.28)
+      const pale = Math.min(
+        1,
+        0.65 * bloom + 0.48 * patches + 0.15 * flecks + (speck > 0.988 ? 0.43 : 0),
+      )
+      const base = 0.83 + 0.15 * speck + 0.07 * flecks
+      data[i] = base * (115 + 119 * pale)
+      data[i + 1] = base * (3 + 96 * pale ** 2)
+      data[i + 2] = base * (8 + 16 * pale)
+    } else {
+      const n = 0.79 + 0.21 * speck + 0.095 * flecks
+      const core = 1 - 0.58 * smooth(Math.abs(v - 0.5), 0.43, 0.5) * (0.55 + 0.45 * sin(11 * a + b))
+      data[i] = Math.min(255, core * n * 252)
+      data[i + 1] = core * n * (57 + 40 * patches)
+      data[i + 2] = 4
+    }
   })
-  return finish(0xffffff, apple ? 0.37 : 0.54, 0, {
+  return finish(0xffffff, apple ? 0.37 : 0.36, 0, {
     map: skin,
     bumpMap: skin,
-    bumpScale: apple ? 0.055 : 0.32,
+    bumpScale: apple ? 0.12 : 0.44,
   })
 }
 
-function fruitBowl() {
+function fruitBowl(redraw: () => void) {
   const model = new Parts()
-  const cherry = timber(0x421708, 0x9c552c, 0.39)
-  const maple = timber(0xb28458, 0xeccba4)
-  const pin = timber(0x724527, 0xb58252)
+  const timber = timberStock(redraw)
+  const cherry = timber(0xa35a36, 2.5, 0.36)
+  const maple = timber(0xf2d7af, 0.83)
+  const pin = timber(0x9e663d, 1.3)
   const layers = finish(0xc0956d, 0.56)
   const dish: Pair[] = [
     [0, 25],
@@ -479,17 +483,18 @@ function fruitBowl() {
     const t = i / 24
     dish.push([49 * t, 28.2 + 15 * t * t])
   }
-  model.add(cherry, project(lathe(dish, 88), 123, true))
+  const bowl = project(lathe(dish, 112), 197, true)
+  model.add(cherry, bowl)
 
   const leg = new THREE.Shape()
   leg.moveTo(-94, 0)
   leg.bezierCurveTo(-86, 4, -43, 17.6, 0, 17.6)
   leg.bezierCurveTo(43, 17.6, 86, 4, 94, 0)
-  leg.lineTo(64, 0)
-  leg.bezierCurveTo(48, 0, 26, 10, 0, 10)
-  leg.bezierCurveTo(-26, 10, -48, 0, -64, 0)
+  leg.lineTo(55, 0)
+  leg.bezierCurveTo(38, 0, 27, 8.3, 0, 8.3)
+  leg.bezierCurveTo(-27, 8.3, -38, 0, -55, 0)
   leg.closePath()
-  const mapleArch = project(panel(leg, 5, 0.55, 24), 138)
+  const mapleArch = project(panel(leg, 5.9, 0.55, 24), 204)
   for (const a of [0, PI / 2]) model.add(maple, mapleArch.clone().rotateY(a))
   mapleArch.dispose()
 
@@ -524,7 +529,7 @@ function fruitBowl() {
       model.add(
         pin,
         project(
-          new THREE.CylinderGeometry(1.7, 1.8, 9, 20)
+          new THREE.CylinderGeometry(1.7, 1.8, 9.3, 20)
             .rotateZ(sign * 0.46)
             .translate(sign * 39, y + 1, 0),
           44,
@@ -535,64 +540,123 @@ function fruitBowl() {
   const red = fruitSkin(true),
     orange = fruitSkin(false),
     twig = finish(0x553115, 0.74)
-  const apple = lathe(
+  // Turn the apples and citrus along individual profiles. Keep the pith,
+  // stem and dimples attached to the poles as each fruit is tilted.
+  const appleProfile = new THREE.SplineCurve(
     [
       [0, -11],
-      [2, -13],
-      [5, -13.8],
-      [8, -13],
-      [11, -10],
-      [13, -5],
-      [14.4, 2],
-      [14.5, 6],
-      [13, 10],
-      [10, 13],
-      [6, 14.2],
-      [4, 13.2],
-      [1, 10.1],
+      [4, -13.9],
+      [8, -13.4],
+      [12, -9],
+      [14.6, -1],
+      [15.3, 5],
+      [13, 10.8],
+      [9, 13.9],
+      [5, 14.2],
+      [2, 11],
       [0, 10],
-    ],
-    48,
+    ].map(([x, y]) => new THREE.Vector2(x, y)),
   )
+  const apple = new THREE.LatheGeometry(appleProfile.getPoints(35), 56)
   const p = apple.attributes.position
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getX(i), p.getZ(i))
-    const lobes = 1 + 0.035 * cos(a * 5)
+    const lobes = 1 + 0.02 * cos(5 * a + 0.13 * p.getY(i)) + 0.017 * sin(2 * a)
     p.setXYZ(i, p.getX(i) * lobes, p.getY(i) * lobes, p.getZ(i) * lobes)
   }
   apple.computeVertexNormals()
-  model.add(red, apple.rotateZ(-0.26).translate(-15, 43, 4))
+  const appleCenter: Triple = [-15, 43.3, 4]
+  const branch = (g: Geo) =>
+    g
+      .rotateZ(-0.26)
+      .rotateX(-0.23)
+      .translate(...appleCenter)
+  model.add(red, branch(apple))
   model.add(
     twig,
-    cable(
-      [
-        [-12.6, 52, 4],
-        [-11.7, 56, 4],
-        [-10, 59, 4],
-      ],
-      0.55,
-      8,
+    branch(
+      cable(
+        [
+          [0, 10, 0],
+          [0.3, 13, 0],
+          [1, 15.2, 0.8],
+        ],
+        0.49,
+        8,
+      ),
     ),
   )
-  for (const [x, y, z, r] of [
-    [12, 42, 13, 12.1],
-    [9, 44, -14, 13.8],
-  ]) {
-    model.add(orange, new THREE.SphereGeometry(r, 44, 26).scale(1, 0.94, 1).translate(x, y, z))
-    model.add(twig, new THREE.SphereGeometry(1.3, 9, 6).scale(1, 0.47, 1).translate(x, y + r * 0.94, z))
+  const calyx = finish(0x74652e, 0.75)
+  const citrusPositions = [
+    [11.45, 42, 13, 12.2, 0.89, -0.76],
+    [8.3, 43.5, -13.8, 14.3, 0.29, 1.7],
+    [-24, 15.1, 47.5, 15.3, 1.35, -1.78],
+    [-64, 9.7, 21, 10.6, 0.2, -0.13],
+    [14, 10.2, 50, 10.7, 0.94, -2.1],
+  ]
+  const inBowl = [[...appleCenter, 15], ...citrusPositions.filter((pos) => pos[1] >= 25)]
+  for (const [x, y, z, r, tilt, turn] of citrusPositions) {
+    let rest = y
+    const locate = (g: Geo) => g.scale(r, r, r).rotateX(tilt).rotateY(turn).translate(x, rest, z)
+    const citrus = new THREE.SphereGeometry(1, 46, 28)
+    const attr = citrus.attributes.position
+    for (let i = 0; i < attr.count; i++) {
+      const h = attr.getY(i)
+      const a = Math.atan2(attr.getX(i), attr.getZ(i))
+      const folds = exp(-15 * (1 - abs(h)))
+      const f = 1 + 0.009 * sin(6 * a + 3 * h) + 0.026 * folds * cos(11 * a)
+      attr.setXYZ(i, f * attr.getX(i), h * (0.94 - 0.092 * folds), f * attr.getZ(i))
+    }
+    citrus.computeVertexNormals()
+    locate(citrus)
+    if (y < 25) {
+      citrus.computeBoundingBox()
+      rest -= 0.55 + citrus.boundingBox!.min.y
+      citrus.translate(0, rest - y, 0)
+    }
+    model.add(orange, citrus)
+    model.add(
+      calyx,
+      locate(new THREE.SphereGeometry(0.073, 12, 8).scale(1, 0.36, 1).translate(0, 0.86, 0)),
+    )
+    model.add(twig, locate(new THREE.CylinderGeometry(0.026, 0.033, 0.047, 7).translate(0, 0.896, 0)))
   }
   const obj = model.build()
-  obj.rotation.set(0.235, 0.53, 0, 'XYZ')
+  // Approximate local bounce loss where the fruit touch one another, the bowl
+  // and the counter. This is in object space, independent of camera and light.
+  for (const part of obj.children) {
+    if (!(part instanceof THREE.Mesh)) continue
+    const pos = part.geometry.attributes.position
+    const shade = new Float32Array(pos.count * 3)
+    const a = new V()
+    for (let i = 0; i < pos.count; i++) {
+      a.fromBufferAttribute(pos, i)
+      let t = 1 - 0.58 * exp(-Math.max(0, a.y) / 4)
+      const gap = Math.abs(a.y - 28.2 - 0.00625 * (a.x * a.x + a.z * a.z))
+      if (part.material === orange || part.material === red) t *= 1 - 0.64 * exp(-gap / 4.6)
+      if (part.material === cherry || part.material === orange || part.material === red) {
+        for (const [x, y, z, r] of inBowl) {
+          const distance = Math.hypot(a.x - x, a.y - y, a.z - z) - r
+          if (part.material === cherry || distance > 1.5) t *= 1 - 0.63 * exp(-Math.max(0, distance) / 6)
+        }
+      }
+      shade.fill(t, i * 3, i * 3 + 3)
+    }
+    part.geometry.setAttribute('color', new THREE.BufferAttribute(shade, 3))
+    part.material.vertexColors = true
+  }
+  obj.rotation.y = 0.47
   return obj
 }
 
-function nestingBox() {
+function nestingBox(redraw: () => void) {
+  const timber = timberStock(redraw)
   const model = new Parts()
-  const outside = timber(0xc2905a, 0xffe4af),
-    pale = timber(0xddb180, 0xffebc5)
-  const cut = finish(0x533323, 0.66),
-    pyro = finish(0xae703c, 0.69)
-  const inside = timber(0x130c06, 0x311a0a, 0.89),
+  const outside = timber(0xd7b984, 0.72, 0.57, true),
+    pale = timber(0xffeaba, 0.54, 0.58)
+  const cut = finish(0x452617, 0.66),
+    pyro = finish(0xd0a55b, 0.69)
+  const inside = timber(0x42220e, 1.5, 0.86),
     steel = finish(0x80796c, 0.33, 0.6)
   function face() {
     const s = new THREE.Shape()
@@ -603,14 +667,19 @@ function nestingBox() {
     s.lineTo(-52, -43).quadraticCurveTo(-52, -52, -43, -52)
     return s
   }
+  function vertical(board: Geo) {
+    const { position: p, uv } = board.attributes
+    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.25 + p.getY(i) / 430, 0.42 + p.getX(i) / 474)
+    return board
+  }
   const front = face()
   for (const v of [-28, 0, 28]) hole(front, v, v, 12.2)
   model.add(cut, panel(front, 2.9, 0.28, 20).translate(0, 0, 48.6))
-  model.add(outside, project(panel(front, 0.34, 0.15, 20).translate(0, 0, 50.18), 124))
+  model.add(outside, vertical(panel(front, 0.34, 0.15, 20).translate(0, 0, 50.18)))
   const back = face()
   model.add(cut, panel(back, 2.9, 0.28).translate(0, 0, -48.6))
-  model.add(outside, project(panel(back, 0.26, 0.1).translate(0, 0, -47.08), 124))
-  model.add(outside, project(panel(back, 0.36, 0.15).translate(0, 0, -50.18), 124))
+  model.add(outside, vertical(panel(back, 0.26, 0.1).translate(0, 0, -47.08)))
+  model.add(outside, vertical(panel(back, 0.36, 0.15).translate(0, 0, -50.18)))
   for (const s of [-1, 1]) {
     model.add(pale, project(block(2.1, 95, 94.5, 0.14).translate(46.5 * s, 0, 0), 135))
     model.add(pale, project(block(91.3, 2.1, 94.5, 0.14).translate(0, 46.5 * s, 0), 128, true))
@@ -677,7 +746,7 @@ function nestingBox() {
     }
   }
   const box = model.build()
-  box.rotation.set(0.29, -0.59, 0.015, 'XYZ')
+  box.rotation.y = -0.57
   return box
 }
 
@@ -685,38 +754,72 @@ function nestingBox() {
 // rendering, adding depth to each individual layer of the shell, tubing and handgrip.
 function toy() {
   const model = new Parts()
-  const rubber = finish(0x111117, 0.52),
-    black = finish(0x161619, 0.26, 0.48)
+  const rubber = finish(0x0d0d13, 0.46),
+    black = new THREE.MeshPhysicalMaterial({
+      color: 0x11131b,
+      roughness: 0.32,
+      metalness: 0.56,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.18,
+    })
   const chrome = finish(0xc8cad0, 0.16, 0.89),
-    steel = finish(0x656b77, 0.22, 0.82)
-  const violet = finish(0x5c27a6, 0.23, 0.24),
-    emerald = finish(0x147846, 0.28, 0.47)
+    steel = finish(0x748299, 0.19, 0.89)
+  const violet = new THREE.MeshPhysicalMaterial({
+      color: 0x5324af,
+      roughness: 0.24,
+      metalness: 0.24,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.13,
+    }),
+    emerald = finish(0x096438, 0.21, 0.52)
   const ink = finish(0xde3040, 0.4, 0.32)
   const white = finish(0xeee8f1, 0.36, 0.18)
+  // Give the injection-moulded finish a fine, irregular grain at grazing angles.
+  let seed = 37
+  const polish = texture(128, (_u, _v, i, bytes) => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    bytes[i + 1] = 220 + (seed >>> 27)
+  })
+  for (const material of [black, steel, violet, rubber]) {
+    material.roughnessMap = polish
+  }
   const tube = new THREE.MeshPhysicalMaterial({
-    color: 0x1caa53,
+    color: 0x07823d,
     roughness: 0.16,
     clearcoat: 0.65,
     metalness: 0.17,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.81,
     depthWrite: false,
   })
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0x9684c8,
-    metalness: 0.13,
+    color: 0x9183de,
+    metalness: 0.48,
     roughness: 0.12,
     clearcoat: 1,
     clearcoatRoughness: 0.09,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.26,
     depthWrite: false,
     side: THREE.DoubleSide,
   })
+  // Fresnel at grazing incidence on both walls of the acrylic. No framebuffer
+  // refraction pass, so the CRT preview and the full viewer cost the same.
+  glass.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float incidence=abs(dot(normal,normalize(vViewPosition)));
+      diffuseColor.a += (1.-diffuseColor.a)*pow(1.-incidence,3.);
+      diffuseColor.a += min(.24,.14*length(outgoingLight));
+      #include <opaque_fragment>
+    `,
+    )
+  }
   const smoky = new THREE.MeshPhysicalMaterial({
-    color: 0x514770,
-    metalness: 0.35,
-    roughness: 0.34,
+    color: 0x443572,
+    metalness: 0.29,
+    roughness: 0.24,
     clearcoat: 0.54,
   })
   function sidePanel(mat: Mat, points: Pair[], thickness: number, bevel: number, z = 0) {
@@ -741,9 +844,11 @@ function toy() {
     )
   }
   function fastener(x: number, y: number, z: number, r: number) {
-    sideDisc(steel, x, y, z, r, 3)
-    sideDisc(chrome, x, y, z + Math.sign(z) * 1.9, r * 0.8, 2, 12)
-    sideDisc(rubber, x, y, z + Math.sign(z) * 3, r * 0.39, 1, 6)
+    const sign = Math.sign(z)
+    sideDisc(rubber, x, y, z - sign, r * 1.07, 3)
+    model.add(chrome, ring(0.76 * r, 0.18 * r, z + sign, 20).translate(x, -y, 0))
+    sideDisc(steel, x, y, z + sign, r * 0.69, 2.1)
+    sideDisc(rubber, x, y, z + sign * 2.1, r * 0.36, 0.2, 6)
   }
 
   // Upper receiver with the large, open circular reveal beneath the central bezel.
@@ -863,6 +968,7 @@ function toy() {
     2.5,
   )
   shaft(violet, 190, 191, 23, 40)
+  shaft(black, 212, 191, 24.5, 8)
   shaft(violet, 163, 191, 14, 25)
   sideDisc(steel, 191, 191, 0, 6.5, 96, 20)
   sideDisc(emerald, 191, 191, 48, 4, 2, 20)
@@ -870,7 +976,16 @@ function toy() {
   shaft(rubber, 149, 191, 8, 2)
   shaft(violet, 155, 191, 14.7, 5, 14)
   shaft(steel, 575, 174, 7, 22)
-  shaft(black, 595, 174, 12, 23, 12)
+  shaft(black, 595, 174, 12, 23, 36)
+  for (let i = 0; i < 24; i++) {
+    model.add(
+      steel,
+      block(19, 1.45, 1.4, 0.36)
+        .translate(0, 12, 0)
+        .rotateX((TAU * i) / 24)
+        .translate(595, -174, 0),
+    )
+  }
 
   // Headspace, collar and injection-molded frame below the violet tank.
   model.add(
@@ -897,12 +1012,18 @@ function toy() {
       .translate(348, -82, 0),
   )
   shaft(chrome, 336, 82, 17.2, 39)
+  shaft(black, 355.4, 82, 17, 2)
+  shaft(chrome, 348, 82, 18.5, 1.8)
   shaft(white, 312, 82, 25, 7)
-  shaft(steel, 278, 82, 13, 57, 8)
+  shaft(white, 278, 82, 13, 57, 8)
   model.add(white, block(85, 14, 53, 2.4).translate(269, -114, 0))
   model.add(steel, block(64, 18, 38, 3).translate(276, -99, 0))
+  sideDisc(rubber, 266, 114, 0, 3, 53.5, 16)
+  sideDisc(chrome, 266, 114, 0, 1.7, 54, 12)
   model.add(white, block(54, 9, 22, 2).translate(279, -72, 0))
   model.add(violet, block(21, 37, 94, 3.8).translate(306, -139, 0))
+  model.add(chrome, block(147, 23, 78, 4.8).translate(422, -147, 0))
+  model.add(violet, block(141, 24, 79, 5.1).translate(420, -146, 0))
   sidePanel(
     violet,
     [
@@ -940,19 +1061,45 @@ function toy() {
       0.6,
       s * 46,
     )
-    sideDisc(black, 365, 228, s * 35, 57, 22)
-    sideDisc(chrome, 365, 228, s * 47, 47, 9)
-    sideDisc(steel, 365, 228, s * 52, 40, 5)
-    sideDisc(rubber, 365, 228, s * 55, 34, 3)
-    model.add(emerald, ring(24, 2.5, 57 * s).translate(365, -228, 0))
-    sideDisc(glass, 365, 228, s * 57, 22, 3)
-    model.add(chrome, ring(46, 1.5, s * 52).translate(365, -228, 0))
+    sideDisc(black, 365, 228, s * 35, 57, 19)
+    model.add(black, ring(53, 0.8, 44.8 * s).translate(365, -228, 0))
+    // Rolled chrome bezel, double gasket and a slightly convex smoked lens.
+    const bezel = lathe(
+      [
+        [26, 45],
+        [48, 45],
+        [49, 46],
+        [49, 48],
+        [48.5, 49],
+        [46, 50],
+        [45, 52],
+        [42, 54],
+        [40, 54.5],
+        [38, 55],
+        [31, 55.6],
+        [28, 54.6],
+        [26, 53],
+        [26, 45],
+      ],
+      72,
+    )
+    model.add(chrome, bezel.rotateX((s * PI) / 2).translate(365, -228, 0))
+    model.add(rubber, ring(41, 1.2, 54 * s).translate(365, -228, 0))
+    model.add(steel, ring(49, 0.75, 47.5 * s).translate(365, -228, 0))
+    sideDisc(black, 365, 228, s * 51, 27, 6)
+    model.add(emerald, ring(24, 2.2, 55 * s).translate(365, -228, 0))
+    model.add(chrome, ring(22, 0.7, 55 * s).translate(365, -228, 0))
+    model.add(steel, new THREE.SphereGeometry(22, 32, 20).scale(1, 1, 0.19).translate(365, -228, s * 53))
+    model.add(
+      glass,
+      new THREE.SphereGeometry(22.3, 32, 20).scale(1, 1, 0.23).translate(365, -228, s * 53),
+    )
     fastener(284, 220, 47 * s, 10)
     fastener(244, 260, 39 * s, 7)
-    fastener(214, 197, 45 * s, 5.5)
+    fastener(217, 197, 45 * s, 4.8)
     fastener(515, 221, 35 * s, 6)
-    model.add(steel, block(6, 27, 2, 1).translate(445, -202, s * 46))
-    model.add(black, block(3, 21, 2, 1).translate(445, -202, s * 47))
+    model.add(steel, ring(10, 1.1, s * 45.8, 32).translate(445, -202, 0))
+    sideDisc(black, 445, 202, s * 45.6, 9, 1)
   }
   sideDisc(steel, 365, 228, 0, 44, 66)
   sideDisc(steel, 374, 284, 0, 6.7, 86, 16)
@@ -1011,7 +1158,37 @@ function toy() {
       2,
       s * 40,
     )
-    fastener(539, 264, 44 * s, 7)
+    sidePanel(
+      steel,
+      [
+        [523, 262],
+        [552, 232],
+        [598, 321],
+        [598, 327],
+        [572, 359],
+        [550, 346],
+        [561, 322],
+      ],
+      4,
+      1.7,
+      s * 45,
+    )
+    sidePanel(
+      black,
+      [
+        [523, 273],
+        [555, 322],
+        [544, 344],
+        [535, 348],
+        [529, 340],
+        [537, 320],
+        [513, 282],
+      ],
+      5,
+      1.8,
+      s * 43,
+    )
+    fastener(539, 264, 48 * s, 7)
   }
   model.add(
     black,
@@ -1033,7 +1210,8 @@ function toy() {
   shaft(steel, 519, 410, 14, 19)
   shaft(black, 508, 410, 16, 6)
   shaft(emerald, 624, 410, 14, 26)
-  model.add(chrome, block(14, 74, 28, 2).translate(514, -397, 0))
+  model.add(black, block(14, 74, 28, 2).translate(514, -397, 0))
+  for (const side of [-1, 1]) model.add(steel, block(12, 53, 2, 0.5).translate(514, -395, side * 14))
   model.add(
     tube,
     cable(
@@ -1117,7 +1295,9 @@ function toy() {
       ]),
     ),
   )
-  model.add(rubber, bottle(new THREE.CylinderGeometry(46.5, 46.5, 103, 44).translate(0, -104, 0)))
+  model.add(rubber, bottle(new THREE.CylinderGeometry(46.5, 46.5, 103, 64).translate(0, -104, 0)))
+  model.add(glass, bottle(new THREE.CylinderGeometry(46.6, 46.6, 21, 64, 1, true).translate(0, -166, 0)))
+  model.add(emerald, bottle(ring(25, 3, -19).rotateX(-PI / 2)))
   for (const turn of [0, PI]) {
     const stripe = (path: Pair[]) => {
       const vertices: THREE.Vector3[] = []
@@ -1163,23 +1343,29 @@ function toy() {
     )
   }
   const obj = model.build()
+  for (const part of obj.children) {
+    if (!(part instanceof THREE.Mesh) || !part.material.roughnessMap) continue
+    const { position: p, uv } = part.geometry.attributes
+    for (let i = 0; i < p.count; i++)
+      uv.setXY(i, (p.getX(i) + 0.62 * p.getZ(i)) / 110, (p.getY(i) - 0.51 * p.getZ(i)) / 110)
+  }
   // Pivot through the center of the silhouette before applying its display angle.
   const center = new THREE.Box3().setFromObject(obj, true).getCenter(new V())
   for (const child of obj.children) child.position.sub(center)
-  obj.rotation.set(0.12, 0.34, 0.07, 'XYZ')
+  obj.rotation.y = 0.383
   return obj
 }
 
-export function createProduct(id: string): THREE.Group {
+export function createProduct(id: string, redraw = () => {}): THREE.Group {
   const root = new THREE.Group()
   root.name = id
   const product =
     id === 'nasa'
       ? rover()
       : id === 'float'
-        ? fruitBowl()
+        ? fruitBowl(redraw)
         : id === 'birdhouse'
-          ? nestingBox()
+          ? nestingBox(redraw)
           : id === 'venom'
             ? toy()
             : null

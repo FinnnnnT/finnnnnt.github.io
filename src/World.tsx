@@ -6,7 +6,8 @@ import { createKeyboard } from './Keyboard'
 import { createRightDesk } from './RightDesk'
 import { createLeftDesk } from './LeftDesk'
 import { block, createMonitor, standard } from './Monitor'
-import { cartridges, lights, ambientShadow, interior } from './Desk'
+import { gameScreen } from './GameScreen'
+import { cartridges, tapeY, tapes, lights, ambientShadow, interior } from './Desk'
 import { models } from './media'
 import type { turntable } from './Turntable'
 import { projects } from './projects'
@@ -16,7 +17,7 @@ const narrow = () =>
   matchMedia('(max-aspect-ratio:6/5), (max-width:849px) and (min-height:621px)').matches
 type Props = { view: string; selection: number; select: (i: number) => void }
 const hints: Record<string, string> = {
-  pad: 'Play Liftwell Ascent',
+  pad: 'Play arcade games',
   camera: 'About Finn',
   lamp: 'Switch lamp',
   book: 'Open all projects',
@@ -27,8 +28,14 @@ const hints: Record<string, string> = {
   base: 'All projects',
   monitor: 'Drag to rotate',
 }
-projects.slice(0, 5).forEach((p, i) => (hints['tape' + i] = p.title))
+tapes.forEach((p, i) => (hints['tape' + i] = p.title))
 
+function fallback(container: HTMLElement) {
+  const hour = new Date().getHours()
+  container.dataset.still = hour >= 8 && hour < 17 ? 'day' : hour >= 5 && hour < 20 ? 'dusk' : 'night'
+  container.dataset.failed = 'true'
+  window.dispatchEvent(new Event('studio-ready'))
+}
 function start(container: HTMLDivElement, props: { current: Props }) {
   const canvas = container.querySelector('canvas')!
   let renderer: T.WebGLRenderer
@@ -41,6 +48,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       powerPreference: 'high-performance',
     })
   } catch {
+    fallback(container)
     return
   }
   const scene = new T.Scene(),
@@ -50,7 +58,11 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
-  const loader = new T.TextureLoader()
+  const manager = new T.LoadingManager()
+  const assets = new Promise<void>((resolve) => {
+    manager.onLoad = resolve
+  })
+  const loader = new T.TextureLoader(manager)
   const load = (path: string, srgb = false) => {
     const t = loader.load(path)
     if (srgb) t.colorSpace = T.SRGBColorSpace
@@ -73,7 +85,10 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     right = createRightDesk(),
     kb = createKeyboard(plastic),
     base = createBaseUnit(plastic)
-  const mt = createMonitor(plastic)
+  const rest = left.pad.position.clone(),
+    restAngle = left.pad.rotation.y
+  const mt = createMonitor(plastic, loader)
+  const arcade = gameScreen(mt.screen.face)
   kb.position.set(-22, 0, 242)
   base.position.set(0, 52, 13)
   scene.add(left.group, right.group, base, kb, mt.pivot)
@@ -102,9 +117,6 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     keyboard: kb,
   }
   cassettes.forEach((item, i) => (targets['tape' + i] = item))
-  mt.logo.group.traverse((obj) => {
-    obj.userData.ignorePick = true
-  })
   const picks: T.Mesh[] = []
   for (const [name, obj] of Object.entries(targets)) {
     obj.traverse((part) => {
@@ -144,7 +156,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     raf = 0,
     paused = false,
     acting = false
-  const anim = { zoom: 0, rotation: 0, tilt: 0, pan: 0, pitch: 0, light: 1, power: 1 }
+  const anim = { zoom: 0, play: 0, rotation: 0, tilt: 0, pan: 0, pitch: 0, light: 1, power: 1 }
   const tip = container.querySelector<HTMLElement>('.object-note')!
   const pins = Array.from(container.querySelectorAll<HTMLElement>('[data-pin]'))
   const shadow = () => (renderer.shadowMap.needsUpdate = true)
@@ -184,6 +196,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   resize()
   function view() {
     const z = anim.zoom,
+      play = anim.play,
       portrait = narrow()
     const height = Math.max(
       916,
@@ -198,20 +211,21 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     const targetH = portrait
       ? Math.max((550 * h) / (w * 0.8), 1180)
       : Math.max((550 * h) / (w * 0.48), 700)
-    const x = anim.pan * 120 * (1 - z) - z * (portrait ? 110 : 355)
-    const y = 433 + anim.pitch * 52 * (1 - z) + z * 3
+    const x = anim.pan * 120 * (1 - z) * (1 - play) - z * (portrait ? 110 : 355)
+    const y = 401 + (32 + anim.pitch * 52) * (1 - z - play) + z * 35
     const end = portrait ? 1220 : 1030
-    const distance = 1600 + (end - 1600) * z
+    const distance = 1600 + (end - 1600) * z - 700 * play
+    const playHeight = Math.max((588 * h) / w, 558)
+    const frameHeight = height + (targetH - height) * z + (playHeight - height) * play
     cam.position.set(x, y, distance)
     cam.aspect = w / h
-    cam.fov =
-      (2 * Math.atan((height + (targetH - height) * z) / (2 * Math.hypot(distance, x))) * 180) / Math.PI
+    cam.fov = (2 * Math.atan(frameHeight / (2 * Math.hypot(distance, x))) * 180) / Math.PI
     cam.lookAt(0, 401, 0)
     cam.setViewOffset(
       w,
       h,
       -(portrait ? 0 : 0.18 * w * z),
-      h * ((1 - z) * (w / h < 1 ? 0.054 : 65 / height) + z * (portrait ? 0.232 : 0.023)),
+      h * ((1 - z - play) * (w / h < 1 ? 0.054 : 65 / height) + z * (portrait ? 0.232 : 0.023)),
       w,
       h,
     )
@@ -219,7 +233,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     cam.updateMatrixWorld()
   }
   const pinCoords: Record<string, number[]> = {
-    tape0: [-455, 243, 14],
+    tape0: [-455, tapeY(0) + 28, 14],
     pad: [-435, 55, 244],
     camera: [479, 219, -30],
     book: [562, 59, 157],
@@ -237,30 +251,37 @@ function start(container: HTMLDivElement, props: { current: Props }) {
         'px,0)'
     }
   }
-  function pick(e: PointerEvent) {
+  function aim(e: PointerEvent) {
     const rect = canvas.getBoundingClientRect()
     pointer.x = (2 * (e.clientX - rect.left)) / rect.width - 1
     pointer.y = 1 - (2 * (e.clientY - rect.top)) / rect.height
     ray.setFromCamera(pointer, cam)
+  }
+  function pick(e: PointerEvent) {
+    aim(e)
     return ray.intersectObjects(picks, false)[0]?.object.userData.pick || ''
   }
   const over = (name: string) => {
     if (hot === name || acting) return
+    const before = hot
     hot = name
     tmp = name.startsWith('tape') ? Number(name[4]) : -1
+    const changed = (target: string) => before === target || name === target
     for (const [i, tape] of cassettes.entries())
-      move(tape.position, { z: tmp === i ? 12 : -41, duration: 0.26 })
-    move(left.pad.rotation, { x: name === 'pad' ? 0.35 : 0.095 })
-    move(left.pad.position, { y: name === 'pad' ? 16 : 3.5 })
-    move(right.camera.rotation, { y: name === 'camera' ? -0.38 : -0.16 })
-    move(right.cover.rotation, { z: name === 'book' ? 0.27 : 0 })
-    move(mt.screen.u.hover, { value: name === 'screen' ? 1 : 0 })
+      if (changed('tape' + i)) move(tape.position, { z: tmp === i ? 12 : -41, duration: 0.26 })
+    if (changed('pad')) {
+      move(left.pad.rotation, { x: name === 'pad' ? 0.35 : 0.095 })
+      move(left.pad.position, { y: name === 'pad' ? 16 : 3.5 })
+    }
+    if (changed('camera')) move(right.camera.rotation, { y: name === 'camera' ? -0.38 : -0.16 })
+    if (changed('book')) move(right.cover.rotation, { z: name === 'book' ? 0.27 : 0 })
+    if (changed('screen')) move(mt.screen.u.hover, { value: name === 'screen' ? 1 : 0 })
     tip.hidden = !hints[name]
     if (!tip.hidden) {
       tip.textContent = (tmp >= 0 ? '0' + (tmp + 1) + '  /  ' : '') + hints[name]
       beep(410)
     }
-    canvas.style.cursor = name === 'monitor' ? 'grab' : name ? 'pointer' : 'default'
+    canvas.style.cursor = name === 'monitor' ? 'grab' : name ? 'var(--point)' : ''
     container.dataset.hover = name
   }
   function navigate(path: string) {
@@ -275,6 +296,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   function click(name: string) {
     if (acting) return
     const { view, select, selection } = props.current
+    if (view === 'arcade') return
     if (view === 'featured') {
       if (name === 'screen' || name === 'monitor') navigate('project/' + projects[selection].id)
       return
@@ -396,6 +418,12 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   }
   function down(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0 || acting) return
+    if (props.current.view === 'arcade') {
+      canvas.setPointerCapture(e.pointerId)
+      aim(e)
+      arcade.input(e, ray)
+      return
+    }
     hit = pick(e)
     prevX = downX = e.clientX
     prevY = downY = e.clientY
@@ -406,6 +434,11 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   }
   function travel(e: PointerEvent) {
     if (!e.isPrimary || acting) return
+    if (props.current.view === 'arcade') {
+      aim(e)
+      arcade.input(e, ray)
+      return
+    }
     const home = props.current.view === 'studio'
     const dx = e.clientX - downX,
       dy = e.clientY - downY
@@ -436,6 +469,10 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     }
   }
   function up(e: PointerEvent) {
+    if (props.current.view === 'arcade') {
+      arcade.input(e, ray)
+      return
+    }
     if (!drag) return
     drag = false
     if (e.type === 'pointercancel') {
@@ -458,7 +495,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     canvas.style.cursor = 'grab'
   }
   function leave() {
-    if (!drag) {
+    if (!drag && props.current.view === 'studio') {
       over('')
       mouse.x = mouse.y = 0
     }
@@ -478,9 +515,13 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     if (o instanceof T.Light) o.layers.enable(1)
   })
   let onscreen = true
+  let clockCheck = -Infinity
   const visibility = new IntersectionObserver(([entry]) => {
     onscreen = entry.isIntersecting
-    if (onscreen) shadow()
+    if (onscreen) {
+      clockCheck = -Infinity
+      shadow()
+    }
   })
   visibility.observe(container)
   let fullAt = -1000
@@ -490,7 +531,6 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     evalAt = 0,
     ready = false
   const u = mt.screen.u
-  let clockCheck = -Infinity
   function timeOfDay(now: number) {
     if (now < clockCheck) return
     clockCheck = now + 15000
@@ -516,51 +556,68 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     raf = requestAnimationFrame(tick)
     if (!onscreen || document.hidden || !w || !h || paused) return
     const { view: page, selection } = props.current
-    if (page === 'arcade') return
+    const playing = page === 'arcade'
     timeOfDay(now)
     const reel = page === 'featured'
     const movingCamera =
       !still && (Math.abs(mouse.x - anim.pan) > 0.002 || Math.abs(mouse.y - anim.pitch) > 0.002)
     const active =
+      page !== old ||
       drag ||
       acting ||
       movingCamera ||
       tweens.size > 0 ||
       Math.abs(anim.zoom - (reel ? 1 : 0)) > 0.005 ||
       Math.abs(anim.rotation) > 0.001
-    if (!active && !renderer.shadowMap.needsUpdate && now - last < (still ? 120 : 31)) return
+    const interval = playing ? 15 : reel || tmp !== -1 ? (still ? 100 : 31) : still ? 500 : 75
+    if (!active && !renderer.shadowMap.needsUpdate && now - last < interval) return
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
     if (page !== old) {
       old = page
       over('')
-      if (reel && !screenOn) power()
+      drag = false
+      mouse.x = mouse.y = 0
+      canvas.style.cursor = ''
+      if ((playing || reel) && !screenOn) power()
+      if (playing && left.pad.position.distanceTo(rest) > 0.01) {
+        move(left.pad.position, { x: rest.x, y: rest.y, z: rest.z })
+        move(left.pad.rotation, { x: 0.095, y: restAngle })
+      }
       if (!reel)
         for (const [i, tape] of cassettes.entries()) {
-          tape.position.set(-455, 215 - i * 31, -41)
+          tape.position.set(-455, tapeY(i), -41)
           tape.scale.setScalar(1)
           tape.rotation.set(0, 0, 0)
         }
-      move(anim, { zoom: reel ? 1 : 0, rotation: 0, tilt: 0, duration: 0.88, ease: 'power3.inOut' })
+      if (page !== 'studio' || anim.play || anim.zoom || anim.rotation || anim.tilt || tweens.size)
+        move(anim, {
+          play: +playing,
+          zoom: reel ? 1 : 0,
+          rotation: 0,
+          tilt: 0,
+          duration: 0.88,
+          ease: 'power3.inOut',
+        })
     }
     if (!still) {
       anim.pan += (mouse.x - anim.pan) * dt * 5
       anim.pitch += (mouse.y - anim.pitch) * dt * 5
     }
     view()
-    if (!reel) layout()
+    if (!reel && !playing && (active || renderer.shadowMap.needsUpdate)) layout()
     mt.pivot.rotation.set(anim.tilt, anim.rotation, 0)
-    mt.logo.group.visible = !reel && tmp === -1 && anim.power > 0.4
+    // Slide the pinned photo clear of the game's top-right pause target.
+    mt.card.position.x = 277 + 48 * anim.play
     const t = still ? 1 : now * 0.001
-    mt.logo.spin.rotation.set(
-      0.55 + 0.19 * Math.sin(t * 0.57),
-      t * 0.26,
-      0.2 + 0.16 * Math.cos(t * 0.55),
-    )
     const item = projects[selection]
     loadBooth(reel && models.includes(item.id) ? item.id : '')
     product?.render(now)
-    mt.screen.tune(reel ? selection : tmp, still, product?.texture)
+    mt.screen.tune(
+      playing ? -2 : reel ? selection : tmp,
+      still,
+      arcade.update(playing) ?? product?.texture,
+    )
     u.time.value = bg.win.uniforms.time.value = t
     u.change.value = Math.min(1, u.change.value + dt)
     lighting.key.intensity = 385000 * anim.light
@@ -570,7 +627,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     u.power.value = anim.power
     mt.led.visible = mt.halo.visible = screenOn
     bg.glow.material.opacity = anim.light
-    const full = active || now - fullAt > (still ? 1000 : 235) || renderer.shadowMap.needsUpdate
+    const full = active || (!playing && !still && now - fullAt > 235) || renderer.shadowMap.needsUpdate
     cam.layers.set(full ? 0 : 1)
     scene.background = full ? backdrop : null
     renderer.autoClear = full
@@ -579,7 +636,10 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     renderer.render(scene, cam)
     if (!ready) {
       ready = true
+      delete container.dataset.failed
       container.dataset.ready = 'true'
+      clearTimeout(deadline)
+      window.dispatchEvent(new Event('studio-ready'))
       evalAt = now + 1150
       if (import.meta.env.DEV)
         console.info(
@@ -590,7 +650,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
           'triangles',
         )
     }
-    if (now > evalAt && !active) {
+    if (now > evalAt && !active && interval < 40) {
       frames++
       if (now - evalAt > 1500) {
         const fps = (frames * 1000) / (now - evalAt)
@@ -603,7 +663,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
         evalAt = now + 1200
         frames = 0
       }
-    } else if (active) {
+    } else if (active || interval >= 40) {
       evalAt = now + 500
       frames = 0
     }
@@ -612,16 +672,28 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     e.preventDefault()
     paused = true
     container.dataset.ready = 'false'
+    fallback(container)
   }
   function restored() {
     paused = false
     ready = false
+    delete container.dataset.failed
     shadow()
   }
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', restored)
-  raf = requestAnimationFrame(tick)
+  // Show the first correctly lit scene only after all static textures have settled.
+  const deadline = window.setTimeout(() => {
+    if (!ready) fallback(container)
+  }, 9500)
+  void Promise.all([assets, mt.screen.ready]).then(() => {
+    if (disposed) return
+    delete container.dataset.failed
+    raf = requestAnimationFrame(tick)
+  })
   return () => {
+    clearTimeout(deadline)
+    arcade.reset()
     cancelAnimationFrame(raf)
     observer.disconnect()
     visibility.disconnect()

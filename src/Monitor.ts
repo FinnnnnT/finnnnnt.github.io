@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { lockScreen } from './LockScreen'
 import { projects } from './projects'
 import { clips, poster, personal } from './media'
 
@@ -100,35 +101,6 @@ function cabinet(plastic: T.MeshStandardMaterial) {
   return mesh
 }
 
-function title() {
-  return paint(1152, 864, (c) => {
-    c.fillStyle = '#0c1212'
-    c.fillRect(0, 0, 1152, 864)
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.shadowColor = '#ffdf9c73'
-    c.shadowBlur = 15
-    c.fillStyle = '#fff4dc'
-    c.font = '900 168px Arial, sans-serif'
-    c.letterSpacing = '-12px'
-    c.fillText('FINN TANG', 568, 482, 952)
-    c.font = '500 36px Plex,monospace'
-    c.letterSpacing = '3.8px'
-    c.fillStyle = '#fff1d8'
-    c.fillText('GAME & INDUSTRIAL DESIGNER', 576, 612)
-    c.fillStyle = '#ffa153'
-    c.shadowColor = '#ff8128'
-    c.shadowBlur = 7
-    c.font = '500 36px Plex,monospace'
-    c.letterSpacing = '2px'
-    c.fillText('EXPLORE WORK', 601, 730)
-    c.beginPath()
-    c.moveTo(416, 716)
-    c.lineTo(438, 730)
-    c.lineTo(416, 744)
-    c.fill()
-  })
-}
 function tube() {
   const g = new T.PlaneGeometry(558, 415, 42, 30)
   const p = g.attributes.position
@@ -138,13 +110,12 @@ function tube() {
     p.setZ(i, -5 - 12 * x * x - 9 * y * y)
   }
   g.computeVertexNormals()
-  const idle = title()
-  idle.minFilter = T.LinearMipmapLinearFilter
+  const lock = lockScreen(),
+    idle = lock.texture
   const mat = new T.ShaderMaterial({
     uniforms: {
       signal: { value: idle as T.Texture },
       ratio: { value: 4 / 3 },
-      framing: { value: new T.Vector3(1, 0.5, 0.5) },
       time: { value: 0 },
       change: { value: 1 },
       power: { value: 1 },
@@ -162,7 +133,6 @@ function tube() {
     fragmentShader: `
     varying vec2 st; varying vec3 N; varying vec3 eye;
     uniform sampler2D signal;
-    uniform vec3 framing;
     uniform float ratio,time,change,power,hover,lamp;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
     void main(){
@@ -174,7 +144,7 @@ function tube() {
       // Fill the curved tube without distorting the original picture. Alpha matters
       // for transparent device mockups, whose hidden RGB channels contain matte noise.
       vec2 crop=min(vec2(1.),vec2(1.34458/ratio,ratio/1.34458));
-      vec2 source=uv*crop/framing.x + framing.yz;
+      vec2 source=uv*crop + .5;
       vec4 pixel=texture2D(signal,source);
       float noise=hash(gl_FragCoord.xy+vec2(floor(time*22.),0.));
       vec3 backing=mix(vec3(.013,.017,.021),vec3(.081,.071,.064),1.-smoothstep(.03,.72,length(q)));
@@ -220,16 +190,15 @@ function tube() {
         channel = index
         u.ratio.value = 4 / 3
         u.signal.value = model
-        u.framing.value.set(1, 0.5, 0.5)
         u.change.value = reduced ? 1 : 0
       }
       return
     }
+    if (index === -1) lock.update()
     if (index === channel) return
     channel = index
     release()
     const ticket = ++version
-    u.framing.value.set(1, 0.5, 0.5)
     u.signal.value = idle
     u.ratio.value = 4 / 3
     u.change.value = reduced ? 1 : 0
@@ -237,20 +206,14 @@ function tube() {
     const project = projects[index]
     const clip = clips.includes(project.id)
     const jpg = poster(project.id)
-    function frame() {
-      const f = u.framing.value
-      if (project.id === 'familyboard') f.set(1.11, 0.5, 0.5)
-      if (project.id === 'realityeater') f.set(1, 0.565, 0.5)
-      if (project.id === 'tinyescape') f.set(1, 0.5, 0.5)
-    }
     new T.TextureLoader().load(jpg, (t) => {
-      if (ticket !== version || (video && video.readyState >= 2)) {
+      if (ticket !== version || texture instanceof T.VideoTexture) {
         t.dispose()
         return
       }
       t.colorSpace = T.SRGBColorSpace
       t.anisotropy = 4
-      frame()
+
       texture = t
       u.signal.value = t
       u.ratio.value = t.image.width / t.image.height
@@ -261,7 +224,6 @@ function tube() {
     v.muted = true
     v.playsInline = true
     v.loop = true
-    v.src = 'loops/' + project.id + '.mp4'
     v.addEventListener(
       'loadeddata',
       () => {
@@ -269,57 +231,28 @@ function tube() {
         texture?.dispose()
         texture = new T.VideoTexture(v)
         texture.colorSpace = T.SRGBColorSpace
-        frame()
+
         u.signal.value = texture
         u.ratio.value = v.videoWidth / v.videoHeight
       },
       { once: true },
     )
+    v.src = 'loops/' + project.id + '.mp4'
     void v.play().catch(() => {})
   }
   return {
     face,
+    ready: lock.ready,
     u,
     tune,
     dispose: () => {
       version++
       release()
-      idle.dispose()
+      lock.dispose()
     },
   }
 }
-function knot() {
-  const group = new T.Group()
-  group.position.set(0, 115, -1)
-  group.scale.set(44, 44, 0.7)
-  const shell = new T.TorusKnotGeometry(0.92, 0.4, 100, 17, 2, 3)
-  const wires = new T.BufferGeometry()
-  wires.setAttribute('position', shell.attributes.position)
-  const indices: number[] = []
-  for (let i = 0; i < 100; i++)
-    for (let j = 0; j < 17; j++) {
-      const n = i * 18 + j
-      indices.push(n, n + 1, n, n + 18)
-    }
-  wires.setIndex(indices)
-  const skin = new T.MeshBasicMaterial({
-    color: 0x13191a,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 2,
-  })
-  const lines = new T.LineBasicMaterial({
-    color: 0xffa95b,
-    transparent: true,
-    opacity: 0.83,
-    depthWrite: false,
-  })
-  const spin = new T.Group()
-  spin.add(new T.Mesh(shell, skin), new T.LineSegments(wires, lines))
-  group.add(spin)
-  return { group, spin }
-}
-export function createMonitor(plastic: T.MeshStandardMaterial) {
+export function createMonitor(plastic: T.MeshStandardMaterial, loader: T.TextureLoader) {
   const pivot = new T.Group(),
     body = new T.Group()
   pivot.position.set(0, 390, -207)
@@ -352,7 +285,10 @@ export function createMonitor(plastic: T.MeshStandardMaterial) {
     }
     block(body, rubber, 1.7, 9, 1, 0, x - 1, -220, 9.2).rotation.z = 0.27
   }
-  const led = new T.Mesh(new T.SphereGeometry(3.3, 16, 10), new T.MeshBasicMaterial({ color: 0xcfff71 }))
+  const led = new T.Mesh(
+    new T.SphereGeometry(3.3, 16, 10),
+    new T.MeshBasicMaterial({ color: 0xcfff71 }),
+  )
   led.position.set(256, -207, 0)
   body.add(led)
   const haloMap = paint(80, 80, (c) => {
@@ -391,7 +327,7 @@ export function createMonitor(plastic: T.MeshStandardMaterial) {
   body.add(card)
   const paper = standard(0xe6dac5, 0.95)
   block(card, paper, 83, 107, 2, 1, 0, 0, 0)
-  const print = new T.TextureLoader().load(personal.portrait)
+  const print = loader.load(personal.portrait)
   print.colorSpace = T.SRGBColorSpace
   const photo = new T.Mesh(
     new T.PlaneGeometry(72, 81),
@@ -402,8 +338,7 @@ export function createMonitor(plastic: T.MeshStandardMaterial) {
   const pin = new T.Mesh(new T.SphereGeometry(5, 14, 9), metal)
   pin.position.set(0, 51, 1)
   card.add(pin)
-  const screen = tube(),
-    logo = knot()
-  body.add(screen.face, logo.group)
-  return { pivot, body, power, card, led, halo, screen, logo }
+  const screen = tube()
+  body.add(screen.face)
+  return { pivot, body, power, card, led, halo, screen }
 }
