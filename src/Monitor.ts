@@ -116,6 +116,8 @@ function tube(container: HTMLElement) {
   const mat = new T.ShaderMaterial({
     uniforms: {
       signal: { value: idle as T.Texture },
+      home: { value: idle },
+      dissolve: { value: 0 },
       ratio: { value: 4 / 3 },
       fullWidth: { value: 0 },
       time: { value: 0 },
@@ -134,7 +136,8 @@ function tube(container: HTMLElement) {
      }`,
     fragmentShader: `
     varying vec2 st; varying vec3 N; varying vec3 eye;
-    uniform sampler2D signal;
+    uniform sampler2D signal,home;
+    uniform float dissolve;
     uniform float ratio,fullWidth,time,change,power,hover,lamp;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
     void main(){
@@ -155,6 +158,12 @@ function tube(container: HTMLElement) {
       vec3 backing=mix(vec3(.013,.017,.021),vec3(.081,.071,.064),1.-smoothstep(.03,.72,length(q)));
       vec3 rgb=mix(backing,pixel.rgb,pixel.a);
       rgb*=1.-fullWidth*smoothstep(.495,.5,abs(source.y-.5));
+      // Let the outgoing phosphor dim before the home lettering comes up.
+      if(dissolve>0.) {
+        vec3 glass=vec3(.008,.012,.012);
+        rgb=mix(rgb,glass,smoothstep(.0,.56,dissolve));
+        rgb=mix(rgb,texture2D(home,uv+.5).rgb,smoothstep(.38,1.,dissolve));
+      }
       rgb*=1.-smoothstep(.48,.50,abs(uv.y)*step(power,.32));
       rgb*=.985+.015*sin(st.y*1040.);
       rgb*=1.-.65*dot(q,q);
@@ -207,7 +216,7 @@ function tube(container: HTMLElement) {
     preview.set(!model && id && clips.includes(id) ? clipUrl(id) : '', reduced)
     u.signal.value = model ?? (index < 0 ? idle : blank)
     u.ratio.value = 4 / 3
-    u.change.value = reduced ? 1 : 0
+    u.change.value = reduced || index < 0 ? 1 : 0
     if (!id || model) return
     new T.TextureLoader().load(poster(id), (t) => {
       if (ticket !== version || texture instanceof T.VideoTexture) {
@@ -227,6 +236,10 @@ function tube(container: HTMLElement) {
     ready: lock.ready,
     u,
     tune,
+    dissolve(amount: number) {
+      if (amount > 0) lock.update()
+      u.dissolve.value = amount
+    },
     dispose: () => {
       version++
       release()

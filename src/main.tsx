@@ -26,8 +26,9 @@ const compact = matchMedia('(max-width:960px) and (orientation:portrait)')
 const to = (view: string) => {
   location.hash = view
 }
+const deskBusy = () => !!document.querySelector('.world[aria-busy="true"]')
 const route = () => location.hash.slice(1) || 'studio'
-function Header({ view }: { view: string }) {
+function Header({ view, soundButton }: { view: string; soundButton?: React.ReactNode }) {
   const active =
     view === 'project' || view === 'featured' ? 'work' : view === 'arcade' ? 'studio' : view
   return (
@@ -55,18 +56,20 @@ function Header({ view }: { view: string }) {
           </a>
         ))}
       </nav>
-      <a className="archive-link mono" href="#work" aria-label="All projects">
-        <LayoutGrid size={16} />
-        <span>All projects</span>
-        <b>{total}</b>
-      </a>
+      <div className="top-tools mono">
+        {soundButton}
+        <a className="archive-link mono" href="#work" aria-label="All projects">
+          <LayoutGrid size={16} />
+          <span>All projects</span>
+          <b>{total}</b>
+        </a>
+      </div>
     </header>
   )
 }
 
-function Utilities({ home }: { home: boolean }) {
-  const [sound, setSound] = useState(false),
-    [max, setMax] = useState(false)
+function Utilities({ home, soundButton }: { home: boolean; soundButton: React.ReactNode }) {
+  const [max, setMax] = useState(false)
   useEffect(() => {
     const full = () => setMax(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', full)
@@ -85,6 +88,10 @@ function Utilities({ home }: { home: boolean }) {
             className="explore"
             href="#featured"
             onClick={(e) => {
+              if (deskBusy()) {
+                e.preventDefault()
+                return
+              }
               if (compact.matches) {
                 e.preventDefault()
                 document.querySelector('.stream')?.scrollIntoView({
@@ -102,21 +109,7 @@ function Utilities({ home }: { home: boolean }) {
           </a>
         </>
       )}
-      <button
-        className="sound"
-        title={sound ? 'Mute sound' : 'Enable sound'}
-        aria-pressed={sound}
-        onClick={() => setSound(audio(!sound))}
-      >
-        <span className="wave" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        Sound {sound ? 'on' : 'off'}
-      </button>
+      {soundButton}
       {document.fullscreenEnabled && (
         <button
           className="full"
@@ -154,7 +147,7 @@ function Studio({
     let delta = 0
     function wheel(e: WheelEvent) {
       if (
-        (compact.matches && home) ||
+        (home && (compact.matches || deskBusy())) ||
         e.ctrlKey ||
         Math.abs(e.deltaX) > Math.abs(e.deltaY) ||
         (!home && !reel)
@@ -232,10 +225,18 @@ function Studio({
 }
 let lastWheel = -1000
 
-function Showcase({ selection, select }: { selection: number; select: (i: number) => void }) {
+function Showcase({
+  selection,
+  select,
+  leaving,
+}: {
+  selection: number
+  select: (i: number) => void
+  leaving: boolean
+}) {
   const p = projects[selection]
   return (
-    <section className="reel">
+    <section className="reel" inert={leaving}>
       <div className="reel-copy" key={p.id} aria-live="polite">
         <div className="overline mono">
           {number(selection + 1)} <span>/ {total}</span>
@@ -260,9 +261,6 @@ function Showcase({ selection, select }: { selection: number; select: (i: number
             key={item.id}
             aria-label={'Show ' + item.title}
             aria-current={selection === i}
-            onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse' && selection !== i) cue('hover')
-            }}
             onClick={() => select(i)}
           >
             <i />
@@ -299,6 +297,30 @@ function Game() {
 }
 function App() {
   const [path, setPath] = useState(route)
+  const [returning, setReturning] = useState(false)
+  const [sound, setSound] = useState(false)
+  const soundButton = (
+    <button
+      className="sound"
+      title={sound ? 'Mute sound' : 'Enable sound'}
+      aria-pressed={sound}
+      onClick={() => setSound(audio(!sound))}
+    >
+      <span className="wave" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      Sound {sound ? 'on' : 'off'}
+    </button>
+  )
+  useEffect(() => {
+    if (!returning) return
+    const cleanup = setTimeout(() => setReturning(false), 540)
+    return () => clearTimeout(cleanup)
+  }, [returning])
   const [page, id] = path.split('/')
   const tuner = useRef<((i: number) => void) | null>(null)
   const [selection, setSelection] = useState(0)
@@ -313,32 +335,9 @@ function App() {
       : 'studio'
   const room = ['studio', 'featured', 'arcade'].includes(view)
   useLayoutEffect(() => {
-    const boot = document.getElementById('boot')
-    if (!boot) return
-    const finish = () => {
-      if (boot.isConnected) {
-        boot.querySelector('#post')!.textContent = 'READY'
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-        if (reduced) return boot.remove()
-        setTimeout(
-          () => {
-            boot.classList.add('done')
-            setTimeout(() => boot.remove(), 400)
-          },
-          Math.max(0, 980 - performance.now()),
-        )
-      }
-    }
-    const skip = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter') boot.remove()
-    }
-    window.addEventListener('keydown', skip)
-    window.addEventListener('studio-ready', finish, { once: true })
-    return () => {
-      window.removeEventListener('keydown', skip)
-      window.removeEventListener('studio-ready', finish)
-    }
-  }, [])
+    // World signals after its first render. Direct links to other pages are ready at commit.
+    if (!room && document.getElementById('boot')) window.dispatchEvent(new Event('studio-ready'))
+  }, [room])
   const archive = usePopState()
   const feed = usePopState()
   const [phone, setPhone] = useState(compact.matches)
@@ -353,11 +352,7 @@ function App() {
     stage.scrollTop = scrolling ? feed.top.current : 0
   }, [scrolling])
   function select(i: number) {
-    if (view === 'featured') {
-      const offset = (i - selection + total) % total
-      if (offset) cue(offset === total - 1 || (offset !== 1 && i < selection) ? 'previous' : 'next')
-      tuner.current?.(i)
-    }
+    if (view === 'featured') tuner.current?.(i)
     setSelection(i)
   }
   useEffect(() => {
@@ -386,7 +381,11 @@ function App() {
       if (dest === 'featured' && project) setSelection(projects.indexOf(project))
       setLightbox(null)
       setPath(dest)
-      cue(dest === 'studio' ? 'back' : 'route')
+      setReturning(
+        view === 'featured' &&
+          dest === 'studio' &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      )
       document.getElementById('stage')?.focus({ preventScroll: true })
     }
     const key = (e: KeyboardEvent) => {
@@ -404,14 +403,16 @@ function App() {
     }
   }, [path, view, returnTo, back, lightbox, scrolling])
   return (
-    <div className={'app mode-' + view}>
-      <Header view={view} />
+    <div className={'app mode-' + view + (returning ? ' returning' : '')}>
+      <Header view={view} soundButton={!room && soundButton} />
       <main id="stage" className={scrolling ? 'scroll-stage' : ''} tabIndex={-1}>
         <div className="studio-stage" hidden={!room}>
           {room && <Studio view={view} selection={selection} select={select} tuner={tuner} />}
-          {view === 'featured' && <Showcase selection={selection} select={select} />}
+          {(view === 'featured' || returning) && (
+            <Showcase leaving={returning} selection={selection} select={select} />
+          )}
           {view === 'arcade' && <Game />}
-          <Utilities home={view === 'studio'} />
+          {room && <Utilities home={view === 'studio'} soundButton={soundButton} />}
         </div>
         {scrolling && <Archive state={feed} back="studio" embedded />}
         {view === 'work' && <Archive state={archive} back={back} />}

@@ -169,6 +169,16 @@ function start(container: HTMLDivElement, props: { current: Props }) {
   const tip = container.querySelector<HTMLElement>('.object-note')!
   const pins = Array.from(container.querySelectorAll<HTMLElement>('[data-pin]'))
   const shadow = () => (renderer.shadowMap.needsUpdate = true)
+  // Camera motion doesn't change the desk light's view of the objects.
+  // Only geometry needs a fresh shadow. Cap moving props at 30 shadow passes/s.
+  let lastShadow = -Infinity
+  function movingShadow() {
+    const now = performance.now()
+    if (now - lastShadow >= 1000 / 30) {
+      lastShadow = now
+      shadow()
+    }
+  }
 
   const tweens = new Set<gsap.core.Animation>()
   function move(target: object, vars: gsap.TweenVars) {
@@ -181,13 +191,14 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       duration: 0.36,
       ease: 'power3.out',
       overwrite: 'auto',
-      onUpdate: shadow,
+      onUpdate: movingShadow,
       ...vars,
     })
     tweens.add(t)
     t.eventCallback('onInterrupt', () => tweens.delete(t))
     t.eventCallback('onComplete', () => {
       tweens.delete(t)
+      shadow()
       vars.onComplete?.()
     })
   }
@@ -207,16 +218,13 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     const z = anim.zoom,
       play = anim.play,
       portrait = narrow()
-    const height = Math.max(
-      916,
-      ((portrait && w <= 960 && matchMedia('(orientation:portrait)').matches
-        ? 1150
-        : w / h < 1.05
-          ? 720
-          : 1410) *
-        h) /
-        w,
-    )
+    // Keep one viewport-sized render buffer across the mobile feed and the
+    // showcase. The feed clips the studio to the top part of this viewport.
+    const compact = portrait && w <= 960 && w <= h
+    const homeH = compact ? Math.max(Math.min(w * 1.25, h * 0.78), Math.min(420, w * 1.15)) : h
+    const span = compact ? 1150 : w / h < 1.05 ? 720 : 1410
+    const height = Math.max((916 * h) / homeH, (span * h) / w)
+    const homeOffset = compact ? 0.5 - (0.446 * homeH) / h : w / h < 1 ? 0.054 : 65 / height
     const targetH = portrait
       ? Math.max((550 * h) / (w * 0.78), 1340)
       : Math.max((550 * h) / (w * 0.48), 700)
@@ -234,7 +242,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       w,
       h,
       -(portrait ? 0 : 0.18 * w * z),
-      h * ((1 - z - play) * (w / h < 1 ? 0.054 : 65 / height) + z * (portrait ? 0.213 : 0.023)),
+      h * ((1 - z - play) * homeOffset + z * (portrait ? 0.213 : 0.023)),
       w,
       h,
     )
@@ -316,7 +324,6 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       tip.textContent =
         (tmp >= 0 ? '0' + (tmp + 1) + '  /  ' : '') +
         (name === 'power' && !screenOn ? 'Power on' : hints[name])
-      cue('hover')
     }
     canvas.style.cursor = name === 'monitor' ? 'grab' : name ? 'var(--point)' : ''
     container.dataset.hover = name
@@ -331,14 +338,14 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     key.position.z = -0.8
     move(key.position, { z: 3, duration: 0.18, ease: 'power2.out' })
   }
-  function power() {
+  function power(manual = false) {
     screenOn = !screenOn
     container.dataset.power = screenOn ? 'on' : 'off'
     const button = panel.find((b) => b.dataset.key === 'power')!
     const title = screenOn ? 'Power off' : 'Power on'
     button.setAttribute('aria-label', title)
     button.lastElementChild!.textContent = title
-    cue(screenOn ? 'powerOn' : 'powerOff')
+    if (manual) cue(screenOn ? 'powerOn' : 'powerOff')
     move(anim, { power: screenOn ? 1 : 0, duration: 0.45 })
     press('power')
     preview.setActive(screenOn)
@@ -351,19 +358,23 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     if (!step && preview.blocked()) preview.manual()
     if (i !== current) mt.screen.tune(i, still)
   }
+  function setActing(value: boolean) {
+    acting = value
+    container.setAttribute('aria-busy', String(value))
+  }
   function click(name: string) {
     if (acting) return
     const { view, select, selection } = props.current
     if (view === 'arcade') return
     if (name === 'power' || (!screenOn && name === 'screen')) {
-      power()
+      power(true)
       return
     }
     if (name === 'previous' || name === 'next') {
       const offset = name === 'next' ? 1 : -1
       const i = (selection + offset + projects.length) % projects.length
+      cue(name)
       if (view === 'studio') {
-        cue(name)
         press(name)
         if (!screenOn) power()
         mt.screen.tune(i, still)
@@ -385,7 +396,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     if (name === 'lamp') {
       lightOn = !lightOn
       move(anim, { light: lightOn ? 1 : 0, duration: 0.24 })
-      cue('lamp')
+      cue(lightOn ? 'lampOn' : 'lampOff')
       return
     }
     if (!name) return
@@ -401,6 +412,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
         pad: 'arcade',
       } as Record<string, string>
     )[name]
+    if (name === 'book' || name === 'camera') cue(name)
     if (route && still) {
       navigate(route)
       return
@@ -410,49 +422,55 @@ function start(container: HTMLDivElement, props: { current: Props }) {
         item = cassettes[i]
       if (!screenOn) power()
       mt.screen.tune(i, still)
+      cue('take')
       if (still) {
         select(i)
         navigate('featured')
         return
       }
-      acting = true
-      cue('press')
+      setActing(true)
       tmp = i
-      const tl = gsap.timeline({ onUpdate: shadow })
+      const tl = gsap.timeline({ onUpdate: movingShadow })
       tweens.add(tl)
       tl.eventCallback('onComplete', () => {
-        acting = false
-        select(i)
-        tmp = -1
+        setActing(false)
         tweens.delete(tl)
+        shadow()
+        if (props.current.view !== 'studio') return
+        // Hold this channel through the hashchange, without flashing the lock screen.
+        select(i)
         navigate('featured')
       })
       // The drive aperture is x=129..282, y=5.5..17 in the base unit's local coordinates.
       const mouth = base.localToWorld(new T.Vector3(205.5, 11.25, -2))
-      tl.to(item.position, { z: 186, duration: 0.22, ease: 'power2.inOut', overwrite: true })
+      tl.to(item.position, { z: 186, duration: 0.38, ease: 'sine.inOut', overwrite: true })
         .to(item.position, {
           x: mouth.x,
           y: mouth.y,
           z: mouth.z + 95,
-          duration: 0.48,
-          ease: 'power2.inOut',
+          duration: 0.74,
+          ease: 'sine.inOut',
         })
-        .to(item.rotation, { x: 0.17, y: -0.11, duration: 0.19, yoyo: true, repeat: 1 }, '<')
-        .to(item.scale, { x: 0.85, y: 0.3, duration: 0.3 }, '<0.05')
+        .to(
+          item.rotation,
+          { x: 0.13, y: -0.1, duration: 0.34, ease: 'sine.inOut', yoyo: true, repeat: 1 },
+          '<',
+        )
+        .to(item.scale, { x: 0.85, y: 0.3, duration: 0.49, ease: 'sine.inOut' }, '<0.12')
         .to(item.position, {
           z: mouth.z - 72,
-          duration: 0.32,
-          ease: 'power2.inOut',
+          delay: 0.08,
+          duration: 0.45,
+          ease: 'sine.inOut',
           onStart: () => cue('insert'),
         })
       return
     }
     if (!route) return
-    acting = true
-    cue('press')
+    setActing(true)
     const finish = () => {
-      acting = false
-      navigate(route)
+      setActing(false)
+      if (props.current.view === 'studio') navigate(route)
     }
     if (name === 'book') {
       move(right.book.position, { y: 116, z: 350, x: 377, duration: 0.51 })
@@ -534,7 +552,7 @@ function start(container: HTMLDivElement, props: { current: Props }) {
       shadow()
       return
     }
-    if (!drag && home && e.pointerType === 'mouse') {
+    if (!drag && home && e.pointerType === 'mouse' && anim.zoom < 0.08) {
       mouse.x = e.clientX / w - 0.5
       mouse.y = e.clientY / h - 0.5
       over(pick(e))
@@ -596,7 +614,6 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     const hover = e.type === 'pointerenter' || e.type === 'focus'
     const surface = mt.keys[key].material as T.MeshStandardMaterial
     surface.emissive.setHex(hover ? 0x603410 : 0)
-    if (e.type === 'pointerenter' && (e as PointerEvent).pointerType === 'mouse') cue('hover')
     shadow()
   }
   const panelEvents = ['pointerenter', 'pointerleave', 'focus', 'blur'] as const
@@ -676,8 +693,11 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
     if (page !== old) {
+      const returning = old === 'featured' && page === 'studio'
       old = page
       over('')
+      tmp = -1
+      shadow()
       drag = false
       mouse.x = mouse.y = 0
       canvas.style.cursor = ''
@@ -698,8 +718,9 @@ function start(container: HTMLDivElement, props: { current: Props }) {
           zoom: reel ? 1 : 0,
           rotation: 0,
           tilt: 0,
-          duration: 0.88,
-          ease: 'power3.inOut',
+          duration: returning ? 1.32 : reel ? 1.08 : 0.88,
+          ease: 'sine.inOut',
+          onUpdate: anim.rotation || anim.tilt || anim.play || playing ? movingShadow : undefined,
         })
     }
     if (!still) {
@@ -714,15 +735,16 @@ function start(container: HTMLDivElement, props: { current: Props }) {
     mt.card.position.x = 277 + 48 * anim.play
     const t = still ? 1 : now * 0.001
     const item = projects[selection]
-    loadBooth(reel && models.includes(item.id) ? item.id : '')
+    const retreat = page === 'studio' && screenOn && anim.zoom > 0.04 && !acting && tmp < 0
+    const channel = retreat || reel ? selection : tmp
+    if (!retreat) loadBooth(reel && models.includes(item.id) ? item.id : '')
     if (screenOn) {
-      product?.render(now)
-      mt.screen.tune(
-        playing ? -2 : reel ? selection : tmp,
-        still,
-        arcade.update(playing) ?? product?.texture,
-      )
+      if (!retreat) product?.render(now)
+      // Release the outgoing texture and decoder near rest, away from peak motion.
+      if (!retreat || anim.zoom > 0.52)
+        mt.screen.tune(playing ? -2 : channel, still, arcade.update(playing) ?? product?.texture)
     } else if (!reel) mt.screen.tune(-1, still)
+    mt.screen.dissolve(retreat ? 1 - T.MathUtils.smoothstep(anim.zoom, 0.52, 0.96) : 0)
     u.time.value = bg.win.uniforms.time.value = t
     u.change.value = Math.min(1, u.change.value + dt)
     lighting.key.intensity = 385000 * anim.light

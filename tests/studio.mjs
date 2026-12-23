@@ -26,11 +26,34 @@ try {
       await page.waitForTimeout(wait)
       await page.screenshot({ path: '.cache/' + kind + '-' + name + '.jpg', quality: 90 })
     }
-    await page.goto(base)
+    if (kind === 'desktop') {
+      // Hold a required texture back. Skipping must never expose an unlit frame.
+      let release
+      const gate = new Promise((resolve) => {
+        release = resolve
+      })
+      await page.route(
+        '**/surface/bump.webp',
+        async (route) => {
+          await gate
+          await route.continue()
+        },
+        { times: 1 },
+      )
+      await page.goto(base, { waitUntil: 'domcontentloaded' })
+      await page.waitForSelector('#boot')
+      assert.equal((await page.innerText('#post')).toLowerCase(), 'loading')
+      await click('#skip')
+      assert.equal(await page.locator('#root').evaluate((el) => el.inert), true)
+      assert.equal(await page.isVisible('#boot'), true)
+      release()
+    } else await page.goto(base)
     await page.waitForSelector('.world[data-ready=true]')
+    await page.waitForSelector('#boot', { state: 'detached' })
+    assert.equal(await page.locator('#root').evaluate((el) => el.inert), false)
     await page.evaluate(() => document.fonts.ready)
     await capture('studio', 950)
-    const bounds = await page.locator('.world').boundingBox()
+    const bounds = await page.locator('.workstation').boundingBox()
     await page.mouse.click(width * 0.5, bounds.height * 0.465)
     await page.waitForSelector('.reel-copy')
     await capture('reel', 1150)

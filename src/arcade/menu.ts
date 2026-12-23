@@ -46,7 +46,7 @@ export function logo(c: Context, title: string, x: number, y: number, size: numb
 }
 
 export function menu(
-  { c, beep, announce, reduced }: Console,
+  { c, announce, reduced }: Console,
   launch: (id: GameId) => void,
   selected: GameId,
 ): Game {
@@ -63,7 +63,6 @@ export function menu(
     index = i
     picked = time
     announce(entries[index][1])
-    beep('hover')
   }
   function hit(x: number, y: number) {
     if (x < 52 || x > 397 || y < 191 || y >= 383) return -1

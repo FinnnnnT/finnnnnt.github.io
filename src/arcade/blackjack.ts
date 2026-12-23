@@ -317,7 +317,6 @@ export function blackjack({ c, announce, beep, reduced }: Console): Game {
   function pick(i: number) {
     if (i >= 0 && choice !== i) {
       choice = i
-      beep('hover')
       announce(actions[i])
     }
   }

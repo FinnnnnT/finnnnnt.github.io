@@ -1,7 +1,8 @@
+import { deskSounds, type DeskCue } from './Foley'
 /**
  * Window Seat • an original sixteen-bar miniature in D major.
  * A quiet electric piano carries the melody over long, slightly detuned chords.
- * All voices are generated locally and the graph is built only on opt-in.
+ * The music graph and desk samples load only on opt-in.
  */
 const bpm = 68
 const beat = 60 / bpm
@@ -25,18 +26,10 @@ const score: [number, number[], number[]][] = [
   [45, [52, 57, 61, 64], [2.5, 61]],
 ]
 
-export type Cue =
-  | 'hover'
-  | 'press'
-  | 'previous'
-  | 'next'
-  | 'powerOn'
-  | 'powerOff'
-  | 'insert'
-  | 'back'
-  | 'lamp'
-  | 'route'
+type GameCue =
   | 'launch'
+  | 'press'
+  | 'back'
   | 'jumpLeft'
   | 'jumpRight'
   | 'land'
@@ -50,10 +43,13 @@ export type Cue =
   | 'loss'
   | 'draw'
 
+export type Cue = GameCue | DeskCue
+
 function build(ctx: AudioContext) {
   const master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
+  const foley = deskSounds(ctx, master)
   const music = ctx.createGain()
   music.gain.value = 10 ** (4 / 20) // +4 dB for the score, independent of the buttons.
   music.connect(master)
@@ -144,10 +140,9 @@ function build(ctx: AudioContext) {
     next += beat * 4
   }
 
-  // Pause the audio clock between pages so sustained notes fade back in naturally.
+  // Keep one continuous score across routes, even when the desk unmounts.
   function sync() {
-    const route = location.hash.slice(1).split('/')[0]
-    const audible = enabled && !document.hidden && ['', 'studio', 'featured', 'arcade'].includes(route)
+    const audible = enabled && !document.hidden
     if (audible === playing) return
     playing = audible
     window.clearTimeout(suspended)
@@ -156,58 +151,29 @@ function build(ctx: AudioContext) {
     master.gain.cancelScheduledValues(at)
     master.gain.setTargetAtTime(playing ? 0.83 : 0, at, playing ? 0.18 : 0.025)
     if (playing) {
+      void foley.load()
       void ctx.resume().catch(() => {})
       schedule()
       timer = window.setInterval(schedule, 175)
     } else {
+      foley.stop()
       suspended = window.setTimeout(() => {
         void ctx.suspend().catch(() => {})
       }, 175)
     }
   }
-  window.addEventListener('hashchange', sync)
   document.addEventListener('visibilitychange', sync)
   let lastAction = -1
-  let lastHover = -1
   let lastCue: Cue | undefined
   function cue(id: Cue) {
     if (!playing || document.hidden || !document.hasFocus()) return
     const t = ctx.currentTime
     const tone = (pitch: number, level: number, length: number, pan = 0, delay = 0) =>
       note(pitch, t + delay, level, 0.006, length, pan, master)
-    // Sweeping across objects should never swallow the following click.
-    if (id === 'hover') {
-      if (t - Math.max(lastAction, lastHover) < 0.14) return
-      lastHover = t
-      rustle(t, 0.036, 0.065)
-      tone(66, 0.019, 0.08)
-      return
-    }
-    const elapsed = t - lastAction
-    if (elapsed < 0.1 && (id === lastCue || id === 'route')) return
-    // One selection may also wake the monitor or navigate to a different view.
-    if (elapsed < 0.055 && ['press', 'previous', 'next', 'powerOn', 'back'].includes(id)) return
+    if (id === lastCue && t - lastAction < 0.095) return
     lastAction = t
     lastCue = id
     switch (id) {
-      case 'previous':
-      case 'next': {
-        const side = id === 'previous' ? -0.35 : 0.35
-        rustle(t, 0.048, 0.12, side)
-        tone(side < 0 ? 54 : 57, 0.05, 0.19, side)
-        return
-      }
-      case 'powerOn':
-      case 'powerOff':
-        rustle(t, 0.085, 0.16)
-        tone(id === 'powerOn' ? 57 : 50, 0.05, 0.25)
-        tone(id === 'powerOn' ? 64 : 43, 0.038, 0.53, 0, 0.07)
-        return
-      case 'insert':
-        rustle(t, 0.22, 0.14)
-        rustle(t + 0.2, 0.07, 0.2)
-        tone(43, 0.065, 0.2, 0, 0.2)
-        return
       case 'jumpLeft':
       case 'jumpRight':
         tone(id === 'jumpLeft' ? 54 : 57, 0.058, 0.34, id === 'jumpLeft' ? -0.32 : 0.32)
@@ -236,16 +202,17 @@ function build(ctx: AudioContext) {
         if (id !== 'pickup') tone(74, 0.036, 0.71, 0, 0.11)
         return
       case 'launch':
-      case 'route':
         tone(57, 0.042, 0.29)
         tone(64, 0.029, 0.41, 0, 0.06)
         return
       case 'back':
-      case 'lamp':
       case 'draw':
       case 'press':
         rustle(t, 0.05, 0.12)
-        tone(id === 'back' ? 43 : id === 'lamp' ? 62 : 50, 0.046, 0.18)
+        tone(id === 'back' ? 43 : 50, 0.046, 0.18)
+        return
+      default:
+        void foley.play(id)
     }
   }
   return {

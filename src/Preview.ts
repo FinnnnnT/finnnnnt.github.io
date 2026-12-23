@@ -1,5 +1,3 @@
-import { cue } from './sound'
-
 // Keep one inline media element mounted for the lifetime of the CRT. The play
 // request can run in the user's tap handler, before the next animation frame.
 export function createPreview(video: HTMLVideoElement, button: HTMLButtonElement) {
@@ -40,11 +38,6 @@ export function createPreview(video: HTMLVideoElement, button: HTMLButtonElement
       if (ticket === request) offer(error.name !== 'NotAllowedError')
     })
   }
-  function manual() {
-    if (!src) return
-    cue('press')
-    play()
-  }
   function set(url: string, reduced: boolean) {
     if (src === url) return
     request++
@@ -74,7 +67,7 @@ export function createPreview(video: HTMLVideoElement, button: HTMLButtonElement
   document.addEventListener('visibilitychange', visibility, opts)
   window.addEventListener('pageshow', visibility, opts)
   document.addEventListener('WeixinJSBridgeReady', visibility, opts)
-  button.addEventListener('click', manual, opts)
+  button.addEventListener('click', play, opts)
   video.addEventListener(
     'error',
     () => {
@@ -107,7 +100,7 @@ export function createPreview(video: HTMLVideoElement, button: HTMLButtonElement
   return {
     frame,
     set,
-    manual,
+    manual: play,
     setActive(next: boolean) {
       active = next
       visibility()

@@ -17,38 +17,24 @@
     <link rel="icon" href="./ft.svg" type="image/svg+xml" />
     <link rel="preload" href="./crest.jpg" as="image" fetchpriority="high" />
     <title>Finn Tang — Game & Industrial Designer</title>
-  </head>
-  <body style="margin: 0; background: #0c0c0c; color: #f3f0e7">
-    <div id="boot" hidden role="status" aria-label="Starting Finn Tang Studio">
-      <div class="startup">
-        <div>
-          <svg width="60" viewBox="0 0 56 34" fill="currentColor" aria-hidden="true">
-            <path
-              d="M9 1h22l-2 7H16l-1.4 5H27l-2 7H12.6L9 33H0zm25 0h22l-2 7h-7l-7 25h-9l7-25h-6z"
-            /></svg
-          ><span>VISION &nbsp;/&nbsp; 17</span>
-        </div>
-        <div class="sweep"></div>
-        <div><strong>FINN TANG STUDIO</strong><span id="post">POWER ON</span></div>
-        <button type="button" id="skip">Skip intro &nbsp; ↵</button>
-      </div>
-    </div>
     <style>
-      #boot:not([hidden]) {
-        display: grid;
-        place-items: center;
+      #boot {
         position: fixed;
         inset: 0;
         z-index: 100;
-        background: radial-gradient(ellipse, #161a18, #070909 76%);
-        font:
-          600 13px/1.4 'Courier New',
-          monospace;
-        letter-spacing: 0.06em;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(ellipse, #151917, #070909 72%);
         color: #fff2d7;
-        transition: opacity 0.38s ease;
+        text-align: center;
+        font:
+          500 11px/1.4 'Courier New',
+          monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: opacity 0.36s ease;
       }
-      #boot:after {
+      #boot::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -59,76 +45,134 @@
         opacity: 0;
         pointer-events: none;
       }
-      .startup {
-        width: min(410px, 78vw);
-        text-shadow: 0 0 14px #ffaf6a44;
+      #boot svg {
+        display: block;
+        margin: 0 auto;
+        filter: drop-shadow(0 0 12px #ffaf6a33);
       }
-      .startup div {
-        display: flex;
-        align-items: end;
-        justify-content: space-between;
+      #boot .sweep {
+        width: 147px;
+        height: 8px;
+        margin: 24px auto 14px;
+        background: repeating-linear-gradient(90deg, #ffab62 0 3px, transparent 3px 8px);
+        overflow: hidden;
       }
-      .startup span {
-        color: #ffa761;
-      }
-      .startup .sweep {
-        background: repeating-linear-gradient(90deg, #ffab62 0 7px, transparent 7px 10px);
-        height: 11px;
-        clip-path: inset(0 5% 0 0);
-        animation: scan 1s cubic-bezier(0.16, 0.56, 0.3, 1);
-        margin: 21px 0 18px;
-      }
-      #boot.done .sweep {
-        clip-path: none;
-        animation: none;
-      }
-      #skip {
-        color: #ddd6c7;
-        position: absolute;
-        bottom: 7%;
-        left: 50%;
-        transform: translateX(-50%);
-        padding: 12px;
-        font: inherit;
-        background: none;
-        border: 0;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+      #boot .sweep::before {
+        content: '';
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #121614cf 25%, transparent 50%, #121614cf 75%);
+        width: 300%;
+        animation: scan 1.05s ease-in-out infinite alternate;
       }
       @keyframes scan {
         from {
-          clip-path: inset(0 100% 0 0);
+          transform: translateX(-50%);
         }
+        to {
+          transform: translateX(-16.6667%);
+        }
+      }
+      #skip {
+        position: absolute;
+        bottom: max(5%, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 15px;
+        background: none;
+        color: #b7b4ac;
+        font: inherit;
+        text-transform: inherit;
+        letter-spacing: 0.1em;
+        border: 0;
+        cursor: pointer;
+      }
+      #skip:hover,
+      #skip:focus-visible {
+        color: #ffab62;
+      }
+      #skip[hidden] {
+        display: none;
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot:not([hidden]) {
+        #boot {
           transition: none;
         }
-        .startup .sweep {
-          animation: none;
-        }
-      }
-      @media (max-width: 430px) {
-        #boot:not([hidden]) {
-          font-size: 11px;
+        #boot .sweep::before {
+          display: none;
         }
       }
     </style>
+    <noscript
+      ><style>
+        #boot {
+          display: none;
+        }
+      </style></noscript
+    >
+  </head>
+  <body style="margin: 0; background: #070909; color: #f3f0e7">
+    <div id="boot">
+      <div role="status" aria-label="Loading Finn Tang Studio">
+        <svg width="76" viewBox="0 0 56 34" fill="currentColor" aria-hidden="true">
+          <path d="M9 1h22l-2 7H16l-1.4 5H27l-2 7H12.6L9 33H0zm25 0h22l-2 7h-7l-7 25h-9l7-25h-6z" />
+        </svg>
+        <div class="sweep"></div>
+        <span id="post">Loading</span>
+      </div>
+      <button type="button" id="skip">Skip intro</button>
+    </div>
+    <div id="root" inert></div>
     <script>
-      if (!location.hash || location.hash === '#studio') {
+      {
         const boot = document.getElementById('boot')
-        boot.hidden = false
-        const skip = () => boot.remove()
-        document.getElementById('skip').onclick = skip
-        setTimeout(() => {
-          if (boot.isConnected && document.getElementById('post').textContent === 'POWER ON')
-            document.getElementById('post').textContent = 'LOADING…'
-        }, 380)
-        addEventListener('hashchange', skip, { once: true })
-        setTimeout(skip, 10500)
+        const skip = document.getElementById('skip')
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const start = performance.now()
+        let ready = false
+        function reveal() {
+          if (!boot.isConnected) return
+          window.removeEventListener('keydown', shortcut, true)
+          document.getElementById('root').inert = false
+          if (reduced || skip.hidden) return boot.remove()
+          boot.inert = true
+          boot.classList.add('done')
+          setTimeout(() => boot.remove(), 380)
+        }
+        function shortcut(event) {
+          if (event.key !== 'Escape' && event.key !== 'Enter') return
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          skip.click()
+        }
+        // Skip only the optional intro time. Keep the cover until there is something to show.
+        skip.onclick = () => {
+          skip.hidden = true
+          if (ready) reveal()
+        }
+        window.addEventListener('keydown', shortcut, true)
+        const timeout = setTimeout(() => {
+          window.removeEventListener('keydown', shortcut, true)
+          document.getElementById('post').textContent = 'Still loading'
+          skip.hidden = false
+          skip.textContent = 'Reload'
+          skip.onclick = () => location.reload()
+        }, 14000)
+        window.addEventListener(
+          'studio-ready',
+          () => {
+            clearTimeout(timeout)
+            ready = true
+            const minimum = !location.hash || location.hash === '#studio' ? 720 : 280
+            requestAnimationFrame(() => {
+              const wait = reduced || skip.hidden ? 0 : Math.max(0, start + minimum - performance.now())
+              setTimeout(reveal, wait)
+            })
+          },
+          { once: true },
+        )
       }
     </script>
-    <div id="root"></div>
     <noscript
       >Enable JavaScript to explore Finn Tang's studio. <a href="./resume.pdf">View résumé</a> ·
       <a href="mailto:tangzining3@gmail.com">Email Finn</a></noscript

@@ -76,18 +76,11 @@ export function lockScreen() {
   ]).then(() => {
     if (!disposed) update(true)
   })
-  function update(force = false) {
-    const second = Math.floor(Date.now() / 1000)
-    if (second === lastSecond && !force) return
-    lastSecond = second
-    const date = new Date(second * 1000)
-    const clock = [date.getHours(), date.getMinutes(), date.getSeconds()]
-      .map((v) => String(v).padStart(2, '0'))
-      .join(':')
+  const back = c.createRadialGradient(576, 350, 30, 576, 432, 670)
+  back.addColorStop(0, '#191d19')
+  back.addColorStop(1, '#060e0f')
+  function dial() {
     c.save()
-    const back = c.createRadialGradient(576, 350, 30, 576, 432, 670)
-    back.addColorStop(0, '#191d19')
-    back.addColorStop(1, '#060e0f')
     c.fillStyle = back
     c.fillRect(0, 0, 1152, 864)
     c.imageSmoothingEnabled = false
@@ -108,9 +101,6 @@ export function lockScreen() {
     c.fillStyle = '#bca987'
     c.fillRect(290, 626, 136, 3)
     c.fillRect(726, 626, 136, 3)
-    c.font = '500 44px Plex,monospace'
-    c.fillStyle = '#fff0cf'
-    c.fillText(clock, 578, 628)
     c.fillStyle = '#ffa555'
     c.shadowColor = '#ff782980'
     c.font = '500 36px Plex,monospace'
@@ -118,9 +108,32 @@ export function lockScreen() {
     c.fillText('EXPLORE WORK', 600, 742)
     c.fill(new Path2D('M416 726L440 741L416 756Z'))
     c.restore()
+  }
+  function update(force = false) {
+    const second = Math.floor(Date.now() / 1000)
+    if (second === lastSecond && !force) return
+    lastSecond = second
+    const date = new Date(second * 1000)
+    const clock = [date.getHours(), date.getMinutes(), date.getSeconds()]
+      .map((v) => String(v).padStart(2, '0'))
+      .join(':')
+    c.save()
+    // Only the digits change when returning from a project or ticking at idle.
+    if (force) dial()
+    c.fillStyle = back
+    c.fillRect(430, 582, 292, 90)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.letterSpacing = '4px'
+    c.shadowBlur = 6
+    c.shadowColor = '#ffdfa164'
+    c.font = '500 44px Plex,monospace'
+    c.fillStyle = '#fff0cf'
+    c.fillText(clock, 578, 628)
+    c.restore()
     texture.needsUpdate = true
   }
-  update()
+  update(true)
   return {
     texture,
     ready,
