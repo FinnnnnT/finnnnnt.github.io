@@ -50,6 +50,40 @@
         margin: 0 auto;
         filter: drop-shadow(0 0 12px #ffaf6a33);
       }
+      @media (prefers-reduced-motion: no-preference) {
+        #boot svg {
+          overflow: visible;
+        }
+        #boot path {
+          transform-box: fill-box;
+          transform-origin: center;
+          stroke: #ffae63;
+          stroke-width: 0.85;
+          stroke-dasharray: 1;
+          animation: trace-ft 0.57s cubic-bezier(0.24, 0.68, 0.29, 1) both;
+        }
+        #boot path + path {
+          animation-delay: 0.085s;
+        }
+        @keyframes trace-ft {
+          from {
+            stroke-dashoffset: 1;
+            fill-opacity: 0.08;
+            transform: translateY(-4px) rotate(-8deg);
+          }
+          60% {
+            stroke-dashoffset: 0;
+            fill-opacity: 0.24;
+            transform: translateY(1px) rotate(1deg);
+          }
+          to {
+            stroke-dashoffset: 0;
+            stroke-opacity: 0;
+            fill-opacity: 1;
+            transform: none;
+          }
+        }
+      }
       #boot .sweep {
         width: 147px;
         height: 8px;
@@ -110,14 +144,15 @@
         }
       </style></noscript
     >
-    <script type="module" crossorigin src="./assets/index-CqLMMwjs.js"></script>
+    <script type="module" crossorigin src="./assets/index-D1j0ZYkb.js"></script>
     
   </head>
   <body style="margin: 0; background: #070909; color: #f3f0e7">
     <div id="boot">
       <div role="status" aria-label="Loading Finn Tang Studio">
         <svg width="76" viewBox="0 0 56 34" fill="currentColor" aria-hidden="true">
-          <path d="M9 1h22l-2 7H16l-1.4 5H27l-2 7H12.6L9 33H0zm25 0h22l-2 7h-7l-7 25h-9l7-25h-6z" />
+          <path pathLength="1" d="M9 1h22l-2 7H16l-1.4 5H27l-2 7H12.6L9 33H0z" />
+          <path pathLength="1" d="M34 1h22l-2 7h-7l-7 25h-9l7-25h-6z" />
         </svg>
         <div class="sweep"></div>
         <span id="post">Loading</span>
@@ -179,6 +214,6 @@
       >Enable JavaScript to explore Finn Tang's studio. <a href="./resume.pdf">View résumé</a> ·
       <a href="mailto:tangzining3@gmail.com">Email Finn</a></noscript
     >
-  <link rel="stylesheet" crossorigin href="./assets/index-D9h9n7g6.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-DyGzPDXH.css">
 </body>
 </html>
