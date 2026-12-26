@@ -6,6 +6,7 @@ export interface Project {
   type: 'Games' | 'Objects' | 'Interactive' | 'Art'
   role: string
   tools: string[]
+  teaser: string
   intro: string
   sections: { heading: string; body: string }[]
   links: { label: string; href: string }[]
@@ -20,6 +21,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'Solo designer & developer',
     tools: ['Unreal Engine 5', 'Blueprints', 'Sequencer', 'Niagara'],
+    teaser: 'An elevator takes you through memories you chose to erase.',
     intro:
       'You came back to your old apartment for a box. Now the elevator is taking you down through memories you agreed to erase.',
     sections: [
@@ -57,6 +59,7 @@ export const projects: Project[] = [
       'XGen',
       'Unreal Engine 5',
     ],
+    teaser: 'A god who once brought daylight has lost both eyes.',
     intro:
       'The Torch Dragon once opened its eyes to bring daylight. In my boss encounter concept, the god has lost both eyes.',
     sections: [
@@ -83,6 +86,7 @@ export const projects: Project[] = [
     type: 'Interactive',
     role: 'Game designer & full-stack developer',
     tools: ['React', 'Three.js', 'Django', 'LangChain'],
+    teaser: 'Feed a pixel pet through your webcam.',
     intro:
       'Choose a pixel fox, dog or snake. Feed it by holding something up to your webcam, then see what it has to say about your offering.',
     sections: [
@@ -112,6 +116,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'Environment designer & level artist',
     tools: ['Unreal Engine 5', 'Rhino 8', 'Grasshopper', 'Photoshop'],
+    teaser: 'A flooded tomb shaped by Conway’s Game of Life.',
     intro:
       'A tomb rises out of a flooded ravine. Its stonework takes a cue from the way cells grow and die in Conway’s Game of Life.',
     sections: [
@@ -136,6 +141,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'All game art & sound effects',
     tools: ['Unreal Engine 5.8'],
+    teaser: 'Five days to build a moonlit escape in Unreal Engine.',
     intro:
       'A moonlit path, a narrow beam of light and five days to make a first-person horror game at Duke GDDI.',
     sections: [
@@ -158,6 +164,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'Systems, interaction & visual design',
     tools: ['Figma', 'Illustrator', 'Laser cutting', 'JavaScript'],
+    teaser: 'Up to six players decide the future of one coastline.',
     intro:
       'Four to six players share one stretch of coastline. Can a fisher, a scientist and a business owner agree on what to build there over the next ten years?',
     sections: [
@@ -187,6 +194,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'Creative Director & Art Lead',
     tools: [],
+    teaser: 'I lead a team of nine on this horror game at Duke.',
     intro:
       'I’m leading a nine-person team at Duke GDDI on an 18-month, first-person narrative horror game.',
     sections: [
@@ -206,6 +214,7 @@ export const projects: Project[] = [
     type: 'Objects',
     role: 'Design engineering & fabrication',
     tools: ['3D printing', 'Carbon fiber layup', 'Vacuum forming', 'Metal machining'],
+    teaser: 'Building a carbon fiber wheel in a mold too small to hold it.',
     intro:
       'How do you make a rover wheel when the whole wheel won’t fit in your mold? Tiancheng Feng and I took on the problem for NASA’s Human Exploration Rover Challenge.',
     sections: [
@@ -228,6 +237,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'Gameplay design, balancing & UI',
     tools: ['GameMaker Studio', 'GML', 'Aseprite'],
+    teaser: 'Dodge bullets in flight. Land to recover.',
     intro:
       'Take flight to weave between bullets. Drop out of the air to recover stamina. The dangerous part is deciding when to let go.',
     sections: [
@@ -250,6 +260,7 @@ export const projects: Project[] = [
     type: 'Interactive',
     role: 'Research, UI design & development',
     tools: ['Figma', 'HTML', 'CSS', 'JavaScript'],
+    teaser: 'A shared space for my mom in Ningbo and me in Providence.',
     intro:
       'When I wake up in Providence, my mom is getting ready for bed in Ningbo. I designed FamilyBoard so we can share the small things that would otherwise have to wait for a call.',
     sections: [
@@ -276,6 +287,7 @@ export const projects: Project[] = [
     type: 'Games',
     role: 'Game direction & UI design',
     tools: ['Ren’Py', 'Clip Studio Paint', 'Photoshop', 'Git'],
+    teaser: 'Choose which of your art school classmates survive.',
     intro:
       'Fourteen characters fight a Holy Grail War across art school. In this campus parody, your dialogue choices decide which classmates survive.',
     sections: [
@@ -298,6 +310,7 @@ export const projects: Project[] = [
     type: 'Objects',
     role: 'Design & fabrication',
     tools: ['Lathe', 'Bent lamination', 'Cherry wood', 'Three-ply laminate'],
+    teaser: 'A cherrywood bowl that seems to hover.',
     intro:
       'A shallow cherry bowl seems to hover above the table. There’s room for a second layer of fruit underneath.',
     sections: [
@@ -320,6 +333,7 @@ export const projects: Project[] = [
     type: 'Objects',
     role: 'Research, design & fabrication',
     tools: ['Foam core', 'Illustrator', 'Laser cutting', 'Wood'],
+    teaser: 'Turn the cube to change where the birds come in.',
     intro:
       'The dots on a die become windows and entrances for birds. Turn the cube and a different set of openings faces the world.',
     sections: [
@@ -342,6 +356,7 @@ export const projects: Project[] = [
     type: 'Objects',
     role: 'Concept, 3D modeling & rendering',
     tools: ['Rhino 8', 'KeyShot', 'Photoshop'],
+    teaser: 'Follow the venom through a toy blaster.',
     intro:
       'A collectible toy blaster with a translucent reservoir and bright tubing. You can trace the imaginary venom through the body.',
     sections: [
@@ -364,6 +379,7 @@ export const projects: Project[] = [
     type: 'Art',
     role: 'Writer & illustrator',
     tools: ['Dip pen', 'Ink', 'Screentone paper'],
+    teaser: 'A horror manga I drew in one week in Kyoto.',
     intro:
       'A father offers his three children to summon a demon. I drew this short horror manga by hand during a week at Kyoto Seika University.',
     sections: [

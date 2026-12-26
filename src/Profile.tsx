@@ -1,166 +1,40 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, FileDown, Mail, X } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, FileDown, Mail, X } from 'lucide-react'
 import { personal } from './media'
+import { Shelf } from './Shelf'
 import './profile.css'
 
 const photos = [
-  { label: 'Finn Tang', src: personal.portrait, alt: 'Finn in round glasses by a waterfall' },
-  { label: 'Climbing', src: personal.climbing, alt: 'Climbing an indoor wall with multicolored holds' },
-  { label: 'Boxing', src: personal.boxing, alt: 'Black-and-white photograph of boxing practice' },
-]
-
-const favorites = [
-  {
-    label: 'Games',
-    picks: [
-      [
-        'Hollow Knight: Silksong',
-        'about/silksong.webp',
-        'The rhythm of moving through a place that feels alive.',
-      ],
-      [
-        'Detroit: Become Human',
-        'about/detroit.webp',
-        'Small decisions that change who gets to tell the story.',
-      ],
-    ],
-  },
-  {
-    label: 'Films',
-    picks: [
-      ['The Substance', 'about/substance.webp', 'How far someone will go to live in a different body.'],
-      [
-        'The Best Offer',
-        'about/best-offer.webp',
-        'The pleasure of trying to spot a forgery, then doubting everything.',
-      ],
-    ],
-  },
-  {
-    label: 'Manga',
-    picks: [
-      [
-        'Claymore',
-        'about/claymore.webp',
-        'Cold steel and the thin line between a hunter and a monster.',
-      ],
-      [
-        'Dorohedoro',
-        'about/dorohedoro.webp',
-        'The way magic looks at home in an industrial back alley.',
-      ],
-    ],
-  },
-  {
-    label: 'Sports',
-    picks: [
-      [
-        'Climbing',
-        personal.climbing,
-        'Reading a route from the ground, then figuring it out again on the wall.',
-      ],
-      ['Boxing', personal.boxing, 'How a fraction of a second changes the distance between two people.'],
-    ],
-  },
+  { src: personal.portrait, alt: 'Studio portrait of Finn Tang in a black jacket' },
+  { src: personal.waterfall, alt: 'Finn in round glasses by a waterfall' },
 ]
 
 function Portrait() {
   const [frame, setFrame] = useState(0)
-  const photo = photos[frame]
+  function flip() {
+    setFrame((i) => 1 - i)
+  }
   return (
     <figure className="finn-portrait" aria-label="Personal photographs">
-      <div className="finn-photo">
-        <img key={photo.src} src={photo.src} alt={photo.alt} />
-      </div>
+      <button className="finn-photo" onClick={flip} aria-label="Switch photograph">
+        {photos.map(({ src, alt }, i) => (
+          <span key={src} className={frame === i ? 'print front' : 'print'} aria-hidden={frame !== i}>
+            <img src={src} alt={alt} draggable={false} />
+          </span>
+        ))}
+      </button>
       <figcaption>
         <span className="mono" aria-live="polite" aria-atomic="true">
-          <b>0{frame + 1}</b> / 03 &nbsp; {photo.label}
+          <b>0{frame + 1}</b> / 02
         </span>
-        <button
-          aria-label="Previous photograph"
-          onClick={() => setFrame((frame + photos.length - 1) % photos.length)}
-        >
-          <ArrowLeft size={20} />
+        <button aria-label="Previous photograph" onClick={flip}>
+          <ArrowLeft size={18} />
         </button>
-        <button aria-label="Next photograph" onClick={() => setFrame((frame + 1) % photos.length)}>
-          <ArrowRight size={20} />
+        <button aria-label="Next photograph" onClick={flip}>
+          <ArrowRight size={18} />
         </button>
       </figcaption>
     </figure>
-  )
-}
-
-function Favorites() {
-  const [index, setIndex] = useState(0)
-  const buttons = useRef<(HTMLButtonElement | null)[]>([])
-  function changeTab(e: KeyboardEvent<HTMLButtonElement>) {
-    const count = favorites.length
-    const next = (
-      {
-        ArrowRight: (index + 1) % count,
-        ArrowLeft: (index + count - 1) % count,
-        Home: 0,
-        End: count - 1,
-      } as Record<string, number>
-    )[e.key]
-    if (next === undefined) return
-    e.preventDefault()
-    setIndex(next)
-    buttons.current[next]?.focus()
-  }
-  return (
-    <section className="finn-favorites" aria-labelledby="favorites-heading">
-      <div className="finn-tabs">
-        <h2 id="favorites-heading">
-          My favorites<span>.</span>
-        </h2>
-        <div role="tablist" aria-label="Favorite things">
-          {favorites.map(({ label }, i) => (
-            <button
-              key={label}
-              ref={(el) => {
-                buttons.current[i] = el
-              }}
-              type="button"
-              role="tab"
-              id={'favorite-tab-' + i}
-              aria-controls={'favorite-panel-' + i}
-              aria-selected={index === i}
-              tabIndex={index === i ? 0 : -1}
-              onKeyDown={changeTab}
-              onClick={() => setIndex(i)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {favorites.map(({ label, picks }, i) => (
-        <div
-          role="tabpanel"
-          key={label}
-          id={'favorite-panel-' + i}
-          aria-labelledby={'favorite-tab-' + i}
-          hidden={i !== index}
-          tabIndex={0}
-        >
-          {picks.map(([title, src, note], idx) => (
-            <figure key={title}>
-              <div className="finn-slide">
-                <img src={src} alt="" loading="lazy" />
-                <span className="mono" aria-hidden="true">
-                  {String.fromCharCode(65 + i)} 0{idx + 1}
-                </span>
-              </div>
-              <figcaption>
-                <h3>{title}</h3>
-                <p>{note}</p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      ))}
-    </section>
   )
 }
 
@@ -169,7 +43,7 @@ export function Profile({ back }: { back: string }) {
     <section className="overlay finn-profile" aria-labelledby="profile-heading">
       <div className="finn-inner">
         <div className="page-heading">
-          <span className="overline mono">About / Zining Tang</span>
+          <span className="overline mono">Zining Tang</span>
           <a className="circle" href={'#' + back} aria-label="Close">
             <X />
           </a>
@@ -181,16 +55,15 @@ export function Profile({ back }: { back: string }) {
           <Portrait />
           <div className="finn-summary">
             <p>
-              I’m a game designer and technical artist. At Duke, I’m the creative director and art lead
-              for <a href="#project/pleaseactnormal">Please Act Normal</a>, our 18-month capstone. My
-              team of nine is building a first-person narrative horror game for Steam.
+              Game designer and technical artist. Creative director and art lead on{' '}
+              <a href="#project/pleaseactnormal">Please Act Normal</a>.
             </p>
             <dl>
               <div>
                 <dt className="mono">Now</dt>
                 <dd>
                   <strong>Duke University</strong>
-                  MEng student in Game Design, Development &amp; Innovation (GDDI)
+                  MEng in Game Design, Development &amp; Innovation (GDDI)
                 </dd>
               </div>
               <div>
@@ -211,13 +84,29 @@ export function Profile({ back }: { back: string }) {
                 Résumé <FileDown size={17} />
               </a>
               <a className="button" href="#contact">
-                Get in touch <Mail size={17} />
+                Contact <Mail size={17} />
               </a>
+              <button
+                className="jump-shelf"
+                onClick={() => {
+                  const shelf = document.getElementById('shelf')
+                  shelf?.focus({ preventScroll: true })
+                  shelf?.scrollIntoView({
+                    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                      ? 'instant'
+                      : 'smooth',
+                    block: 'start',
+                  })
+                }}
+              >
+                Favorites <ArrowDown size={16} />
+              </button>
             </div>
           </div>
         </div>
+        <Shelf />
         <div className="finn-projects">
-          <span className="mono">More games</span>
+          <span className="mono">My games</span>
           <a href="#project/tinyescape">
             Tiny Escape <ArrowUpRight size={17} />
           </a>
@@ -228,7 +117,6 @@ export function Profile({ back }: { back: string }) {
             Midnight Deck <ArrowUpRight size={17} />
           </a>
         </div>
-        <Favorites />
       </div>
     </section>
   )

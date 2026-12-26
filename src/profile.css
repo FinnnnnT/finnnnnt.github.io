@@ -1,10 +1,10 @@
 .app.mode-about {
   background:
-    linear-gradient(99deg, #090907f7 9%, #0c0b09db 58%, #0d0b09bf),
+    linear-gradient(110deg, #090907fc 9%, #0d0c0afa 54%, #120f0af0),
     url('/studio.webp') center / cover;
 }
 .finn-profile {
-  backdrop-filter: blur(10px);
+  background: radial-gradient(55% 44vw at 75% 32%, #ce844414, transparent);
 }
 .finn-inner {
   width: min(85%, 1320px);
@@ -20,6 +20,7 @@
   grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
   column-gap: 7%;
   align-items: center;
+  margin-block: 1.2vw clamp(56px, 6.8vw, 104px);
 }
 .finn-intro h1 {
   font-size: clamp(65px, 8.6vw, 136px);
@@ -28,10 +29,8 @@
   margin: 0 0 0.22em;
 }
 .finn-intro h1 span,
-.finn-tabs h2 span,
 .finn-portrait b,
 .finn-portrait button:hover,
-.finn-summary p a:hover,
 .finn-summary dl div:first-child dt {
   color: var(--amber);
 }
@@ -44,20 +43,16 @@
   color: #d7d4cb;
 }
 .finn-summary p a {
-  text-decoration: underline;
-  text-decoration-color: #ffffff58;
-  text-underline-offset: 0.19em;
-  color: var(--white);
+  color: var(--amber);
 }
-.finn-summary p a svg {
-  display: inline;
+.finn-summary p a:hover {
+  color: var(--white);
 }
 .finn-summary dl {
   margin-top: clamp(24px, 2.25vw, 36px);
 }
 .finn-summary dl > div {
   padding: clamp(10px, 0.85vw, 15px) 0;
-  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: minmax(112px, 23%) 1fr;
   color: #b5b2a9;
@@ -81,52 +76,94 @@
 .finn-summary .links {
   margin-top: clamp(14px, 1.4vw, 22px);
 }
+
 .finn-portrait {
   grid-area: 1 / 2 / 3 / 3;
   min-width: 0;
-  width: 100%;
-  justify-self: end;
+  width: min(88%, 414px);
+  justify-self: center;
+  margin-right: 5%;
 }
 .finn-photo {
   position: relative;
-  aspect-ratio: 0.94;
-  background: #161513;
+  width: 100%;
+  aspect-ratio: 0.87;
+  isolation: isolate;
+  perspective: 1500px;
 }
-.finn-photo::after {
-  content: '';
+.print {
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 0 1px #ffffff36;
-  background: linear-gradient(0deg, #21141038, transparent 50%);
+  padding: 2.6% 2.6% 6.4%;
+  background: linear-gradient(135deg, #e3dcc9, #fff9ef 60%, #d0c7b6);
+  box-shadow:
+    0 2px 4px #0008,
+    0 9px 28px #0005;
+  border-radius: 2px;
+  transform: translate(7%, 0) rotate(6deg) scale(0.96);
+  transition:
+    transform 0.58s var(--ease),
+    filter 0.5s;
+  filter: brightness(0.66);
 }
-.finn-photo img,
-.finn-slide img {
+.print.front {
+  transform: rotate(-3deg);
+  filter: none;
+  z-index: 1;
+  animation: develop 0.56s var(--ease);
+}
+@keyframes develop {
+  from {
+    transform: translateX(7%) rotate(6deg) scale(0.96);
+    filter: brightness(0.6);
+  }
+  42% {
+    transform: translateX(-5%) rotateY(13deg) rotate(-6deg);
+  }
+}
+@media (hover: hover) {
+  .finn-photo:hover .print:not(.front) {
+    transform: translateX(12%) rotate(10deg) scale(0.95);
+  }
+}
+.finn-photo:active .front {
+  transform: rotate(-2deg) scale(0.98);
+}
+.print img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.finn-photo img {
-  position: absolute;
-  filter: saturate(0.75);
-  animation: fade 0.32s;
+  object-position: 50% 42%;
+  pointer-events: none;
 }
 .finn-portrait figcaption {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-top: 6px;
+  margin-top: 7%;
 }
 .finn-portrait .mono {
   margin-right: auto;
-  font-size: clamp(10px, 0.86vw, 13px);
+  color: #ccc6bb;
+  font-size: clamp(10px, 0.85vw, 13px);
 }
 .finn-portrait b {
   font-weight: 500;
 }
-.finn-portrait button {
-  width: 42px;
-  height: 42px;
+.finn-portrait figcaption button {
+  width: 44px;
+  height: 44px;
+}
+.finn-portrait figcaption button:hover,
+.jump-shelf:hover {
+  color: var(--amber);
+}
+.jump-shelf {
+  gap: 6px;
+  color: #cac5b9;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px;
 }
 .finn-projects {
   display: flex;
@@ -135,8 +172,6 @@
   flex-wrap: wrap;
   margin-top: clamp(32px, 3.6vw, 58px);
   padding: 14px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 .finn-projects span {
   color: var(--mute);
@@ -151,85 +186,7 @@
 .finn-projects a:hover {
   color: var(--amber);
 }
-.finn-tabs,
-.finn-tabs [role='tablist'] {
-  display: flex;
-  align-items: center;
-}
-.finn-tabs {
-  flex-wrap: wrap;
-  gap: 20px;
-  justify-content: space-between;
-  padding: clamp(26px, 2.8vw, 45px) 0;
-}
-.finn-tabs h2 {
-  font-size: clamp(42px, 5vw, 78px);
-  line-height: 1;
-  letter-spacing: -0.07em;
-}
-.finn-tabs [role='tablist'] {
-  gap: clamp(16px, 2.5vw, 40px);
-}
-.finn-tabs button {
-  position: relative;
-  font-size: clamp(15px, 1.25vw, 20px);
-  color: #b6b4ac;
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  padding-block: 11px;
-}
-.finn-tabs button:hover {
-  color: var(--white);
-}
-.finn-tabs button[aria-selected='true'] {
-  color: var(--amber);
-}
-.finn-tabs button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: currentColor;
-}
-.finn-favorites [role='tabpanel']:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(20px, 2.6vw, 42px);
-  animation: fade 0.32s;
-}
-.finn-favorites [role='tabpanel']:focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: 8px;
-}
-.finn-slide {
-  position: relative;
-  border-block: 1px solid #ffffff18;
-  background: #111;
-}
-.finn-slide img {
-  aspect-ratio: 16 / 9;
-  height: auto;
-}
-.finn-slide span {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  background: #10100fd9;
-  color: var(--white);
-  padding: 5px 8px;
-}
-.finn-favorites h3 {
-  margin: 16px 0 5px;
-  font-size: clamp(23px, 2.1vw, 34px);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.05em;
-}
-.finn-favorites figcaption p {
-  color: #c9c7bd;
-  font-size: clamp(16px, 1.1vw, 19px);
-  line-height: 1.5;
-}
+
 @media (max-width: 980px) {
   .finn-inner {
     width: 90%;
@@ -237,8 +194,9 @@
   .finn-intro {
     column-gap: 4%;
   }
-  .finn-photo {
-    aspect-ratio: 0.78;
+  .finn-summary .button {
+    padding: 12px;
+    gap: 8px;
   }
 }
 @media (max-width: 760px) {
@@ -246,16 +204,12 @@
     display: block;
   }
   .finn-intro h1 {
-    font-size: 17vw;
-    margin-bottom: 0.36em;
+    font-size: min(16vw, 88px);
+    margin-bottom: 0.54em;
   }
   .finn-profile .finn-portrait {
-    max-width: 470px;
-    justify-self: start;
-    margin-bottom: 12px;
-  }
-  .finn-photo {
-    aspect-ratio: 1.29;
+    width: min(76%, 318px);
+    margin: 0 auto 18px;
   }
   .finn-summary dl > div {
     grid-template-columns: 95px 1fr;
@@ -275,13 +229,15 @@
     justify-content: space-between;
     padding: 10px 0;
   }
-  .finn-tabs [role='tablist'] {
-    width: 100%;
-    justify-content: space-between;
-    gap: 4px;
+}
+@media (max-width: 420px) {
+  .finn-summary .links {
+    gap: 8px;
   }
-  .finn-favorites [role='tabpanel']:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 34px;
+  .jump-shelf,
+  .finn-summary .button {
+    font-size: 13px;
+    padding: 11px 8px;
+    gap: 5px;
   }
 }

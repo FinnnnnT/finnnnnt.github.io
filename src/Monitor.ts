@@ -378,7 +378,12 @@ export function createMonitor(
   body.add(card)
   const paper = standard(0xe6dac5, 0.95)
   block(card, paper, 83, 107, 2, 1, 0, 0, 0)
-  const print = loader.load(personal.portrait)
+  const print = loader.load(personal.portrait, (texture) => {
+    // Fit the photograph inside the pinned print without stretching the face.
+    const aspect = texture.image.width / texture.image.height
+    texture.repeat.set(Math.min(1, 72 / 81 / aspect), Math.min(1, (aspect * 81) / 72))
+    texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) * 0.58)
+  })
   print.colorSpace = T.SRGBColorSpace
   const photo = new T.Mesh(
     new T.PlaneGeometry(72, 81),

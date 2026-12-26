@@ -32,9 +32,8 @@ export const media: Record<string, { cover: string; gallery: string[] }> = {
 }
 
 export const personal = {
-  portrait: 'work/about/portrait.webp',
-  climbing: 'work/about/climbing.webp',
-  boxing: 'work/about/boxing.webp',
+  portrait: 'work/about/finn-tang.jpg',
+  waterfall: 'work/about/portrait.webp',
 }
 
 export const clips = [

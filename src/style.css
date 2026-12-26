@@ -370,15 +370,10 @@ nav a[aria-current] {
   justify-content: flex-start;
 }
 .reel .overline span {
+  margin-right: 0.6em;
   color: #b6aea5;
 }
-.reel .overline i {
-  width: clamp(16px, 2vw, 36px);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.6;
-  margin-inline: 0.35em;
-}
+
 .reel-actions {
   display: flex;
   align-items: center;
@@ -1027,7 +1022,6 @@ nav a[aria-current] {
 }
 .stream {
   background: var(--ink);
-  border-top: 1px solid var(--line);
   position: relative;
   min-height: calc(100svh - var(--head));
 }

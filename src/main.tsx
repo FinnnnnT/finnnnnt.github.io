@@ -11,6 +11,7 @@ import {
   Gamepad2,
   ChevronDown,
 } from 'lucide-react'
+import { ProjectTitle } from './ProjectTitle'
 import { projects } from './projects'
 import { clips, clipUrl, poster } from './media'
 import { audio, cue } from './sound'
@@ -240,12 +241,10 @@ function Showcase({
       <div className="reel-copy" key={p.id} aria-live="polite">
         <div className="overline mono">
           {number(selection + 1)} <span>/ {total}</span>
-          <i /> {p.category}
+          {p.category}
         </div>
-        <h1 data-name={p.id} className={p.title.length > 8 ? 'long' : ''}>
-          {p.title}
-        </h1>
-        <p>{p.intro}</p>
+        <ProjectTitle project={p} showcase />
+        <p>{p.teaser}</p>
         <div className="reel-actions">
           <a className="button" href={'#project/' + p.id}>
             View project <ArrowUpRight size={18} />

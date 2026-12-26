@@ -1,0 +1,292 @@
+/* Set the final measure before the first frame. Each cue plays once on project change. */
+.project-mark .title-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.project-mark .glyph,
+.project-mark .title-stop {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-mark {
+    --step: 0.056s;
+    --time: 0.46s;
+  }
+  .project-mark .glyph {
+    animation: var(--cue, none) var(--time) var(--ease) calc(0.09s + var(--i) * var(--step)) backwards;
+  }
+  .project-mark .title-stop {
+    animation: stamp-stop 0.32s var(--ease) calc(0.17s + var(--length) * var(--step)) backwards;
+  }
+  #boot:not(.done) ~ #root .project-mark :is(.glyph, .title-word, .title-stop) {
+    animation-play-state: paused;
+  }
+  [data-motion='liftwell'] {
+    --cue: floor-light;
+    --step: 0.092s;
+  }
+  [data-motion='zhulong'] {
+    --cue: kindle;
+    --time: 0.68s;
+    --step: 0.085s;
+  }
+  [data-motion='realityeater'] {
+    --cue: phosphor;
+    --time: 0.46s;
+    --step: 0.06s;
+  }
+  [data-motion='monolith'] {
+    --cue: surface;
+    --step: 0.044s;
+    --time: 0.74s;
+  }
+  [data-motion='tinyescape'] {
+    --cue: torch;
+    --step: 0.077s;
+  }
+  [data-motion='tidebound'] {
+    --cue: swell;
+    --step: 0.073s;
+    --time: 0.65s;
+  }
+  [data-motion='pleaseactnormal'] {
+    --cue: frequency;
+    --step: 0.05s;
+  }
+  [data-motion='pleaseactnormal'] .title-word:last-child .glyph:nth-child(2) {
+    --cue: misprint;
+    --time: 0.82s;
+  }
+  [data-motion='nasa'] {
+    --cue: lock-hub;
+    --step: 0.055s;
+  }
+  [data-motion='shmupformer'] {
+    --cue: dodge;
+    --step: 0.061s;
+  }
+  [data-motion='familyboard'] {
+    --cue: meet;
+    --step: 0.07s;
+    --time: 0.52s;
+    --from: -0.18em;
+    --ink: #f19957;
+  }
+  [data-motion='familyboard'] .glyph:nth-child(n + 7) {
+    --from: 0.18em;
+    --ink: #66d9bb;
+  }
+  [data-motion='fate'] {
+    --cue: dialogue;
+    --step: 0.045s;
+    --time: 0.13s;
+  }
+  [data-motion='float'] {
+    --cue: balance;
+    --step: 0.108s;
+    --time: 0.76s;
+  }
+  [data-motion='birdhouse'] {
+    --cue: fold-face;
+    --step: 0.054s;
+  }
+  [data-motion='venom'] {
+    --cue: pulse;
+    --step: 0.077s;
+    --time: 0.63s;
+  }
+  [data-motion='gate'] {
+    --cue: ink-panel;
+    --time: 0.38s;
+    --step: 0.064s;
+  }
+}
+@keyframes stamp-stop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes floor-light {
+  from {
+    opacity: 0;
+    transform: translateY(-0.23em);
+    color: #87411b;
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(0.025em);
+    color: var(--amber);
+    text-shadow: 0 0 0.14em #ff91445e;
+  }
+  72% {
+    transform: translateY(-0.009em);
+  }
+}
+@keyframes kindle {
+  from {
+    opacity: 0;
+    transform: translateY(0.12em) rotate(6deg);
+  }
+  36% {
+    color: #ef613e;
+    text-shadow: 0 0.02em 0.25em #ff621a99;
+  }
+  70% {
+    color: #ffd19e;
+    transform: translateY(-0.03em);
+  }
+}
+@keyframes phosphor {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+  41% {
+    color: #8df4ab;
+    transform: translateX(0.035em);
+    text-shadow: -0.05em 0 #47dbf5;
+  }
+  62% {
+    clip-path: inset(-15%);
+    transform: translateX(-0.018em);
+    text-shadow: 0.04em 0 #f9618b;
+  }
+}
+@keyframes surface {
+  from {
+    transform: translateY(0.28em);
+    clip-path: inset(0 -10% 95%);
+    color: #407997;
+  }
+  60% {
+    clip-path: inset(0 -10% 14%);
+    color: #a2c5cd;
+  }
+  to {
+    transform: none;
+    clip-path: inset(-15%);
+  }
+}
+@keyframes torch {
+  from {
+    opacity: 0;
+    color: #7393aa;
+  }
+  47% {
+    color: #fffff0;
+    text-shadow: 0 0 0.17em #fff9d9ac;
+  }
+}
+@keyframes swell {
+  from {
+    opacity: 0;
+    transform: translateY(0.16em);
+    color: #45acbd;
+  }
+  53% {
+    transform: translateY(-0.09em) rotate(-4deg);
+    color: #8fd7e2;
+  }
+}
+@keyframes frequency {
+  from {
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.62;
+  }
+  56% {
+    opacity: 0.35;
+  }
+}
+@keyframes misprint {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  54% {
+    transform: rotate(18deg) translateY(0.09em);
+    color: #da5144;
+  }
+  56% {
+    transform: rotate(-3deg);
+    color: #fff;
+  }
+}
+@keyframes lock-hub {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.68);
+    color: #a4b5c7;
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes dodge {
+  from {
+    opacity: 0;
+    transform: translate(-0.12em, 0.24em) skew(-12deg);
+  }
+  46% {
+    transform: translate(0.035em, -0.08em);
+    text-shadow:
+      -0.06em 0.08em #e03247,
+      -0.12em 0.16em #e0324750;
+  }
+  85% {
+    transform: none;
+  }
+}
+@keyframes meet {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+  43% {
+    color: var(--ink);
+  }
+}
+@keyframes dialogue {
+  from {
+    opacity: 0;
+    color: var(--amber);
+  }
+}
+@keyframes balance {
+  from {
+    opacity: 0;
+    transform: translateY(0.17em) rotate(-8deg);
+  }
+  60% {
+    transform: translateY(-0.05em) rotate(3deg);
+    color: #e3b88e;
+  }
+}
+@keyframes fold-face {
+  from {
+    opacity: 0;
+    transform: perspective(4em) rotateX(87deg);
+    color: #ac927a;
+  }
+}
+@keyframes pulse {
+  from {
+    opacity: 0;
+    transform: scaleY(0.75);
+    color: #936ace;
+  }
+  46% {
+    transform: scaleY(1.09);
+    color: #a6ee9f;
+  }
+}
+@keyframes ink-panel {
+  from {
+    clip-path: polygon(-5% -15%, -5% -15%, -25% 120%, -25% 120%);
+  }
+  to {
+    clip-path: polygon(-5% -15%, 125% -15%, 105% 120%, -25% 120%);
+  }
+}

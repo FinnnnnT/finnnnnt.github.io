@@ -19,6 +19,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import { ProjectTitle } from './ProjectTitle'
 import { projects, type Project } from './projects'
 import { media, models, clips, clipUrl, poster } from './media'
 import { captions } from './captions'
@@ -111,7 +112,8 @@ export function Film({ p, play }: { p: Project; play: boolean }) {
 export function usePopState() {
   const [filter, setFilter] = useState(types[0]),
     [query, setQuery] = useState(''),
-    [list, setList] = useState(false)
+    [list, setList] = useState(false),
+    [pinned, setPinned] = useState('')
   const top = useRef(0)
   const results = projects.filter(
     (p) =>
@@ -121,7 +123,7 @@ export function usePopState() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
-  return { filter, setFilter, query, setQuery, list, setList, top, results }
+  return { filter, setFilter, query, setQuery, list, setList, pinned, setPinned, top, results }
 }
 type State = ReturnType<typeof usePopState>
 function Close({ back }: { back: string }) {
@@ -131,6 +133,30 @@ function Close({ back }: { back: string }) {
     </a>
   )
 }
+const wideList = matchMedia('(min-width: 1000px) and (min-height: 540px) and (hover: hover)')
+
+// Keep one image element across selections. Wait for the pointer to settle
+// before starting a decoder so skimming the index doesn't start many videos.
+function IndexPreview({ p, active }: { p: Project; active: boolean }) {
+  const [playing, setPlaying] = useState('')
+  useEffect(() => {
+    setPlaying('')
+    if (!active || reduce() || !clips.includes(p.id)) return
+    const timer = window.setTimeout(() => setPlaying(p.id), 225)
+    return () => window.clearTimeout(timer)
+  }, [p.id, active])
+  return (
+    <a className="index-preview" href={'#project/' + p.id} tabIndex={-1} aria-label={'Open ' + p.title}>
+      <Film p={p} play={playing === p.id} />
+      <span className="mono">
+        <b>{number(projects.indexOf(p) + 1)}</b>
+        {p.title}
+        <ArrowUpRight size={18} />
+      </span>
+    </a>
+  )
+}
+
 export function Archive({
   state: s,
   back,
@@ -143,6 +169,18 @@ export function Archive({
   const container = useRef<HTMLElement>(null),
     search = useRef<HTMLInputElement>(null)
   const [hover, setHover] = useState('')
+  const [wide, setWide] = useState(wideList.matches)
+  const preview =
+    wide && s.list && !embedded ? (s.results.find((p) => p.id === s.pinned) ?? s.results[0]) : null
+  function highlight(id: string) {
+    setHover(id)
+    if (preview) s.setPinned(id)
+  }
+  useEffect(() => {
+    const resize = () => setWide(wideList.matches)
+    wideList.addEventListener('change', resize)
+    return () => wideList.removeEventListener('change', resize)
+  }, [])
   useLayoutEffect(() => {
     if (!embedded) container.current!.scrollTop = s.top.current
   }, [])
@@ -234,27 +272,51 @@ export function Archive({
             ))}
           </div>
         </div>
-        <div className={s.list ? 'items list' : 'items grid'}>
-          {s.results.map((p) => {
-            const n = projects.indexOf(p)
-            return (
-              <a
-                href={'#project/' + p.id}
-                key={p.id}
-                onPointerEnter={() => setHover(p.id)}
-                onPointerLeave={() => setHover('')}
-                onFocus={() => setHover(p.id)}
-                onBlur={() => setHover('')}
-              >
-                <span className="order mono">{number(n + 1)}</span>
-                <Film p={p} play={hover === p.id && !reduce() && matchMedia('(hover:hover)').matches} />
-                <h2>{p.title}</h2>
-                <span className="category mono">{p.category}</span>
-                <span className="year mono">{p.year === 'In production' ? 'In dev' : p.year}</span>
-                <ArrowUpRight className="forward" size={22} />
-              </a>
-            )
-          })}
+        <div className={preview ? 'archive-split' : undefined}>
+          <div className={s.list ? 'items list' : 'items grid'}>
+            {s.results.map((p) => {
+              const n = projects.indexOf(p)
+              return (
+                <a
+                  href={'#project/' + p.id}
+                  key={p.id}
+                  data-lit={preview?.id === p.id || undefined}
+                  onPointerEnter={preview ? undefined : () => highlight(p.id)}
+                  onPointerMove={
+                    preview
+                      ? () => {
+                          if (hover !== p.id) highlight(p.id)
+                        }
+                      : undefined
+                  }
+                  onPointerLeave={(e) => {
+                    if (document.activeElement !== e.currentTarget)
+                      setHover((old) => (old === p.id ? '' : old))
+                  }}
+                  onFocus={(e) => {
+                    highlight(p.id)
+                    if (preview && e.currentTarget.matches(':focus-visible')) {
+                      e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                    }
+                  }}
+                  onBlur={() => setHover('')}
+                >
+                  <span className="order mono">{number(n + 1)}</span>
+                  {!preview && (
+                    <Film
+                      p={p}
+                      play={hover === p.id && !reduce() && matchMedia('(hover:hover)').matches}
+                    />
+                  )}
+                  <h2>{p.title}</h2>
+                  <span className="category mono">{p.category}</span>
+                  <span className="year mono">{p.year === 'In production' ? 'In dev' : p.year}</span>
+                  <ArrowUpRight className="forward" size={22} />
+                </a>
+              )
+            })}
+          </div>
+          {preview && <IndexPreview p={preview} active={hover === preview.id} />}
         </div>
         {!s.results.length && (
           <div className="empty">
@@ -408,10 +470,7 @@ export function CaseStudy({
           <div className="overline mono">
             {p.year} &nbsp; / &nbsp; {p.category}
           </div>
-          <h1 data-project={p.id}>
-            {p.title}
-            <span>.</span>
-          </h1>
+          <ProjectTitle project={p} />
         </header>
         <div className="case-intro">
           <div className="brief">
